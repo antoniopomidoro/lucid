@@ -2210,7 +2210,7 @@ FloatingWindow {
     // a dialog's title ends in " — Lumen": the window rule that floats it looks for that
     title: win.choosing ? win.chooserTitle + " — Lumen" : (win.tab ? win.tab.title : I18n.tr("Lumen")) // i18n-skip: the suffix is what the rule matches
     // one step under solid, so hyprland can still blur it (see Settings.qml)
-    color: Theme.alpha(Theme.bg, Math.min(Theme.bg.a, 254 / 255))
+    color: Theme.alpha(Theme.bg, Math.min(Prefs.lumenGlass < 0 ? Theme.bg.a : 1 - Prefs.lumenGlass * 0.85, 254 / 255)) // thony: glass di Lumen. Originale: Math.min(Theme.bg.a, 254 / 255)
     // a dialog gets room to look around, up to most of the smallest screen
     readonly property size room: {
         var w = 0, h = 0, list = Quickshell.screens;

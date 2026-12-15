@@ -131,6 +131,24 @@ Singleton {
         return out;
     }
 
+    // thony: le app a cui togliere la sfocatura dietro la finestra (no_blur di Hyprland)
+    readonly property var noBlur: Prefs.splitList(Prefs.glassNoBlur)
+
+    function isBlurOff(key) {
+        return root.noBlur.indexOf(key) !== -1;
+    }
+
+    function setBlurOff(key, off) {
+        const list = root.noBlur.filter((k) => {
+            return k !== key;
+        });
+        if (off)
+            list.push(key);
+
+        list.sort();
+        Prefs.set("glassNoBlur", list.join(","));
+    }
+
     function isChosen(key) {
         return root.chosen.indexOf(key) !== -1;
     }
@@ -183,9 +201,17 @@ Singleton {
     readonly property string rulesLua: {
         let out = "-- written by Lucid Settings > Glass, and rewritten on every change there\n";
         out += "return {\n    apps = {\n";
-        for (const key of root.chosen) {
-            if (root.isSelfManaged(key))
+        for (const key of root.chosen.concat(root.present && root.chosen.indexOf("kitty") === -1 ? ["kitty"] : [])) {
+            // thony: kitty fa la trasparenza da sé, ma la sfocatura dietro è di Hyprland
+            if (root.isSelfManaged(key)) {
+                const own = root.classesOf(key).filter((c) => {
+                    return String(c).trim() !== "";
+                });
+                if (root.isBlurOff(key) && own.length > 0)
+                    out += "        { name = " + root.luaStr(root.nameOf(key)) + ", class = { " + own.map(root.luaStr).join(", ") + " }, blur = false },\n";
+
                 continue;
+            }
 
             const classes = root.classesOf(key).filter((c) => {
                 return String(c).trim() !== "";
@@ -193,9 +219,34 @@ Singleton {
             if (classes.length === 0)
                 continue;
 
-            out += "        { name = " + root.luaStr(root.nameOf(key)) + ", class = { " + classes.map(root.luaStr).join(", ") + " }, opacity = " + root.opacityOf(key).toFixed(2) + " },\n";
+            out += "        { name = " + root.luaStr(root.nameOf(key)) + ", class = { " + classes.map(root.luaStr).join(", ") + " }, opacity = " + root.opacityOf(key).toFixed(2) + (root.isBlurOff(key) ? ", blur = false" : "") + " },\n";
         }
-        out += "    },\n}\n";
+        out += "    },\n";
+        // thony: Lumen è una finestra di Quickshell, fuori dal catalogo: la sua sfocatura a parte
+        if (root.isBlurOff("lumen"))
+            out = out.replace(/    },\n$/, "        { name = \"Lumen\", class = { \"lucid.lumen\" }, blur = false },\n    },\n");
+
+        // thony: le app in glass tornano opache a schermo intero (video, giochi)
+        if (Prefs.glassOpaqueFullscreen)
+            out += "    opaque_fullscreen = true,\n";
+
+        // thony: i siti di video, che glass.lua cerca nel titolo della finestra
+        if (Prefs.glassOpaqueVideo) {
+            const sites = Prefs.splitList(Prefs.glassVideoSites).map((t) => {
+                return String(t).trim().toLowerCase();
+            }).filter((t) => {
+                return t !== "";
+            });
+            if (sites.length > 0)
+                out += "    video_titles = { " + sites.map(root.luaStr).join(", ") + " },\n";
+
+        }
+
+        // thony: interruttore generale, lo applica glass.lua come la game mode
+        if (Prefs.blurAllOff)
+            out += "    blur_off = true,\n";
+
+        out += "}\n";
         return out;
     }
 

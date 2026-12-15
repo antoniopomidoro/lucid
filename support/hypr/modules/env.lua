@@ -8,3 +8,13 @@ hl.env("XCURSOR_SIZE", "24")
 -- needs the aosp-cursors package
 -- hl.env("XCURSOR_THEME", "aosp-cursors")
 hl.env("QT_QPA_PLATFORMTHEME", "qt6ct")
+
+-- set from lucid settings > environment
+hl.env("XCURSOR_THEME", "lucid-cursors")
+-- moved to Lucid Settings > Startup: hl.env("HYPRCURSOR_THEME", "lucid-cursors")
+-- moved to Lucid Settings > Startup: hl.env("HYPRCURSOR_SIZE", "24")
+hl.env("QS_ICON_THEME", "FairyWren_Dark")
+
+-- set from lucid settings > environment
+hl.env("HYPRCURSOR_THEME", "lucid-cursors")
+hl.env("HYPRCURSOR_SIZE", "24")

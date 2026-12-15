@@ -48,6 +48,8 @@ Item {
         readonly property bool isExpanded: root.expandedKey === modelData.name
         readonly property bool isConnected: modelData.connected
         readonly property bool isSecured: modelData.security !== undefined && modelData.security !== WifiSecurityType.Open && modelData.security !== WifiSecurityType.Owe
+        // thony: le reti Enterprise (eduroam, polimi-protected) usano certificato e identità, non una password
+        readonly property bool needsPsk: netItem.isSecured && modelData.security !== WifiSecurityType.WpaEap && modelData.security !== WifiSecurityType.Wpa2Eap && modelData.security !== WifiSecurityType.Wpa3SuiteB192
         readonly property var uiState: root.uiStateFor(modelData.name)
         readonly property bool isTrusted: modelData.known === true && !uiState.isUntrustedAttempt
         readonly property bool connectFailed: uiState.connectFailed
@@ -85,8 +87,8 @@ Item {
                 root.setUiState(netItem.modelData.name, {
                     "connectFailed": true,
                     "failReason": root.failReasonText(reason),
-                    "showPasswordInput": netItem.isSecured,
-                    "isUntrustedAttempt": netItem.isSecured
+                    "showPasswordInput": netItem.needsPsk, // thony: era isSecured
+                    "isUntrustedAttempt": netItem.needsPsk // thony: era isSecured
                 });
             }
 
@@ -357,7 +359,7 @@ Item {
                                     if (passwordInput.text.length > 0)
                                         root.submitPassword(netItem.modelData, passwordInput.text);
 
-                                } else if (!netItem.isTrusted && netItem.isSecured) {
+                                } else if (!netItem.isTrusted && netItem.needsPsk) { // thony: era isSecured
                                     root.setUiState(netItem.modelData.name, {
                                         "showPasswordInput": true,
                                         "connectFailed": false

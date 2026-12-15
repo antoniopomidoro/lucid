@@ -485,7 +485,7 @@ Variants {
             }
 
             // the cards, and the open panel's sheet; the desktop around it stays clear
-            BackgroundEffect.blurRegion: Theme.blurAmount > 0 ? widgetBlur : null
+            BackgroundEffect.blurRegion: null // thony: vetro trasparente senza sfocatura. Originale: Theme.blurAmount > 0 ? widgetBlur : null
 
             // clipped to the surface: hyprland frosts the whole layer for a region
             // wholly outside it, which is where the sheet slides to

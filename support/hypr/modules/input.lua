@@ -4,7 +4,7 @@
 
 hl.config({
     input = {
-        kb_layout  = "us",
+        kb_layout  = "it",
         kb_variant = "",
         kb_model   = "",
         -- with more than one layout, Alt+Shift switches between them

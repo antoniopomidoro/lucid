@@ -870,6 +870,8 @@ ShellRoot {
                 "notifications": notifMod,
                 "system": systemMod,
                 "privacy": privacyMod,
+                "claude": claudeMod,
+                "airpods": airpodsMod,
                 "power": powerMod,
                 "window": windowMod,
                 "start": startMod,
@@ -877,7 +879,7 @@ ShellRoot {
             })
             // what BarPill looks itself up in, for a right click to its card
             readonly property var moduleById: bar.pillFor
-            readonly property var modules: [workspacesMod, mprisMod, sysTrayMod, clockMod, notifMod, systemMod, privacyMod, powerMod, windowMod, startMod, appsMod, launcherPanel, wsSeat]
+            readonly property var modules: [workspacesMod, mprisMod, sysTrayMod, clockMod, notifMod, systemMod, privacyMod, claudeMod, airpodsMod, powerMod, windowMod, startMod, appsMod, launcherPanel, wsSeat]
 
             // which modules switched on have left the bar for now, for the Bar
             // page's arrangement
@@ -1212,7 +1214,7 @@ ShellRoot {
                 z: -2
                 width: bar.width
                 height: Theme.dp(Prefs.barHeight)
-                color: Theme.bg
+                color: Prefs.barGlass < 0 ? Theme.bg : Theme.alpha(Theme.bg, 1 - Prefs.barGlass * 0.85) // thony: glass della barra. Originale: Theme.bg
 
                 Behavior on color {
                     enabled: bar.laidOut && !Theme.paletteSwap
@@ -1434,6 +1436,53 @@ ShellRoot {
 
                 Behavior on x {
                     enabled: bar.laidOut && bar.shuffling && bar.dragKey !== "privacy"
+
+                    NumberAnimation {
+                        duration: Theme.barDurEnter
+                        easing.type: Easing.Bezier
+                        easing.bezierCurve: Theme.easeEmphasizedDecel
+                    }
+
+                }
+
+            }
+
+            // thony: pill di Claude Code (Bloom) e AirPods
+            ClaudeCode {
+                id: claudeMod
+
+                popupAlign: bar.alignOf("claude")
+                hostWindow: bar
+                x: bar.xOf("claude")
+                editLifted: bar.dragKey === "claude"
+                anchors.top: parent.top
+                anchors.topMargin: bar.rowY + bar.liftOf("claude")
+
+                Behavior on x {
+                    enabled: bar.laidOut && bar.shuffling && bar.dragKey !== "claude"
+
+                    NumberAnimation {
+                        duration: Theme.barDurEnter
+                        easing.type: Easing.Bezier
+                        easing.bezierCurve: Theme.easeEmphasizedDecel
+                    }
+
+                }
+
+            }
+
+            AirPods {
+                id: airpodsMod
+
+                popupAlign: bar.alignOf("airpods")
+                hostWindow: bar
+                x: bar.xOf("airpods")
+                editLifted: bar.dragKey === "airpods"
+                anchors.top: parent.top
+                anchors.topMargin: bar.rowY + bar.liftOf("airpods")
+
+                Behavior on x {
+                    enabled: bar.laidOut && bar.shuffling && bar.dragKey !== "airpods"
 
                     NumberAnimation {
                         duration: Theme.barDurEnter
@@ -1770,6 +1819,14 @@ ShellRoot {
                     mod: privacyMod
                 }
 
+                ModuleRegion { // thony
+                    mod: claudeMod
+                }
+
+                ModuleRegion { // thony
+                    mod: airpodsMod
+                }
+
                 ModuleRegion {
                     mod: powerMod
                 }
@@ -1934,7 +1991,7 @@ ShellRoot {
 
             // on a full bottom bar the bar draws the launcher, so it grows out of the strip
             // as one piece of glass with it; elsewhere the dock keeps it
-            readonly property bool hostsLauncher: Prefs.barFull && Prefs.barHoldsBottom && !Prefs.barPopupMode
+            readonly property bool hostsLauncher: false // thony: launcher sempre staccato, nel dock. Originale: Prefs.barFull && Prefs.barHoldsBottom && !Prefs.barPopupMode
 
             Binding {
                 target: dock
@@ -1982,7 +2039,7 @@ ShellRoot {
                 target: dock
             }
 
-            BackgroundEffect.blurRegion: (Theme.blurAmount > 0 && bar.laidOut) ? barBlurRegion : null
+            BackgroundEffect.blurRegion: (Prefs.barBlur && (Prefs.barGlass < 0 ? Theme.blurAmount : Prefs.barGlass) > 0 && bar.laidOut) ? barBlurRegion : null // thony: segue il glass della barra
 
             // clipped to the surface: hyprland frosts the whole layer for a region
             // wholly outside it, which is where a hidden bar's pills are
@@ -2043,6 +2100,16 @@ ShellRoot {
                 ModuleRegion {
                     blur: true
                     mod: privacyMod
+                }
+
+                ModuleRegion { // thony
+                    blur: true
+                    mod: claudeMod
+                }
+
+                ModuleRegion { // thony
+                    blur: true
+                    mod: airpodsMod
                 }
 
                 ModuleRegion {

@@ -11,7 +11,7 @@
    -- the script does nothing until the plugin has been built once, and builds
    -- it again by itself when Hyprland has changed since
    local cursor = os.getenv("HOME") .. "/.config/hypr/scripts/cursor-plugin.sh"
-   hl.exec_cmd("test -x '" .. cursor .. "' && exec '" .. cursor .. "' ensure")
+   -- hl.exec_cmd("test -x '" .. cursor .. "' && exec '" .. cursor .. "' ensure")
    -- launch-shell.sh picks the Qt scene graph backend before starting the
    -- shell: the proprietary nvidia driver needs Vulkan to get animations off
    -- the 60fps basic render loop. plain quickshell if it is not installed yet.

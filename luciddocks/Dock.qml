@@ -545,7 +545,7 @@ PanelWindow {
         if (dockWindow.menuInDock) {
             // no dock on screen means it was opened from elsewhere, so it notches.
             // one only stepping down for the osd's notch is on its way back up
-            dockWindow.launcherFromHidden = !dockWindow.dockWanted;
+            dockWindow.launcherFromHidden = false; // thony: launcher sempre staccato, anche col dock nascosto (tasto Win). Originale: !dockWindow.dockWanted
             dockWindow.closingFromHidden = false;
             dockWindow.snapPlacement = true;
             snapClear.restart();
@@ -606,6 +606,9 @@ PanelWindow {
 
     property string fallbackWallpaper: Qt.resolvedUrl("../assets/fallback.jpg").toString().replace("file://", "")
     property var scannedApps: []
+    // thony: il glass del dock, staccabile da quello generale in Impostazioni → Glass
+    readonly property real dockGlassAmount: Prefs.dockGlass < 0 ? Theme.blurAmount : Prefs.dockGlass
+    readonly property color dockBg: Prefs.dockGlass < 0 ? Theme.bg : Theme.alpha(Theme.bg, 1 - Prefs.dockGlass * 0.85)
     readonly property string currentTheme: Prefs.currentTheme
     property string pendingWallpaper: ""
     property point pendingOrigin: Qt.point(-1, -1)
@@ -3283,7 +3286,7 @@ PanelWindow {
         height: dockWindow.menuInDock ? dockWindow.menuHeight : (dockWindow.osdShaped ? dockWindow.osdHeight : shell.implicitHeight)
         radius: Math.min(Theme.rad(Prefs.dockRadius), Math.round(Theme.pill(shell.height)))
         // split, the islands below paint it
-        color: dockWindow.splitDrawn ? "transparent" : Theme.bg
+        color: dockWindow.splitDrawn ? "transparent" : dockWindow.dockBg // thony
         // corners meeting the screen edge square off in notch mode
         bottomLeftRadius: dockWindow.renderAsNotch ? 0 : shell.radius
         bottomRightRadius: dockWindow.renderAsNotch ? 0 : shell.radius
@@ -3416,7 +3419,7 @@ PanelWindow {
                 y: islands.mix(0, dockFace.y)
                 width: islands.mix(islandL.joined ? islands.m1 : shell.width, islands.lx1) - islandL.x
                 height: shell.height - islandL.y
-                color: Theme.bg
+                color: dockWindow.dockBg // thony
                 topLeftRadius: islands.corner(shell.radius, islandL)
                 bottomLeftRadius: islands.corner(shell.bottomLeftRadius, islandL)
                 topRightRadius: islands.corner(islandL.joined ? islands.inner : shell.radius, islandL)
@@ -3431,7 +3434,7 @@ PanelWindow {
                 y: islandL.y
                 width: islands.mix(islands.hasRunning ? islands.m2 : shell.width, islands.px1) - islandP.x
                 height: islandL.height
-                color: Theme.bg
+                color: dockWindow.dockBg // thony
                 topLeftRadius: islands.corner(islands.inner, islandP)
                 bottomLeftRadius: islands.corner(islands.inner, islandP)
                 topRightRadius: islands.corner(islands.hasRunning ? islands.inner : shell.radius, islandP)
@@ -3446,7 +3449,7 @@ PanelWindow {
                 y: islandL.y
                 width: Math.max(0, islands.mix(shell.width, islands.rx1) - islandR.x)
                 height: islandL.height
-                color: Theme.bg
+                color: dockWindow.dockBg // thony
                 topLeftRadius: islands.corner(islands.inner, islandR)
                 bottomLeftRadius: islands.corner(islands.inner, islandR)
                 topRightRadius: islands.corner(shell.radius, islandR)
@@ -3875,7 +3878,7 @@ PanelWindow {
     }
 
 
-    BackgroundEffect.blurRegion: (Theme.blurAmount > 0 && shell.shellReady && dockWindow.shellShown && shell.opacity > 0.5) ? dockBlurRegion : null
+    BackgroundEffect.blurRegion: (Prefs.dockBlur && dockWindow.dockGlassAmount > 0 && shell.shellReady && dockWindow.shellShown && shell.opacity > 0.5) ? dockBlurRegion : null // thony: interruttore in Impostazioni → Glass. Originale: (Theme.blurAmount > 0 && ...)
 
     function regionLo(v) {
         return Math.ceil(v - 0.002);

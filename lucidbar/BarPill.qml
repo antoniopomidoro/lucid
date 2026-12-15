@@ -363,7 +363,7 @@ Item {
     readonly property int pillTopRadius: Prefs.barFlush ? 0 : Prefs.barPillRadius
     // on the full bar the strip behind already paints the resting pill, so the
     // pill itself only shows a hover tint
-    readonly property color restingColor: Prefs.barFull && !pill.editLifted ? Theme.alpha(Theme.bg, 0) : Theme.bg
+    readonly property color restingColor: Prefs.barFull && !pill.editLifted ? Theme.alpha(Theme.bg, 0) : (Prefs.barGlass < 0 ? Theme.bg : Theme.alpha(Theme.bg, 1 - Prefs.barGlass * 0.85)) // thony: glass della barra
     // still taller than the pill: a closing panel keeps its colour until it has
     // folded away, or on the full bar its fading contents float over the desktop
     readonly property bool surfaceOpen: pill.anyOpen || pill.height > pill.compactHeight + 0.5
@@ -670,7 +670,8 @@ Item {
         clip: true
         layer.enabled: pill.surfaceLayered
         layer.samples: 4
-        layer.smooth: jelly.wobbling
+        layer.smooth: true // thony: pill nitide con la scala 1.25. Originale: jelly.wobbling
+        layer.textureSize: Qt.size(Math.ceil(width * 2), Math.ceil(height * 2)) // thony: texture a risoluzione doppia, poi rimpicciolita. Originale: assente
         readonly property bool jellyWobbling: jelly.wobbling
         // hung from its top edge while open, so it stays on the bar
         transform: Jelly {

@@ -46,3 +46,5 @@ require("modules.plugins")
 -------------------------------
 -- what Settings > Windows changes; anything required after this line wins
 require("modules.settings")
+-- le mie impostazioni personali (hypr-user.lua), per ultime così vincono
+require("hypr-user")

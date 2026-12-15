@@ -35,3 +35,8 @@ support/sddm/lucid/background.jpg
 
 # alarms set in Clock, personal like the rest
 lucidbar/alarms.json
+
+# thony: backup fatti a mano o da Claude
+*.bak
+*.bak-*
+*.bak[0-9]*

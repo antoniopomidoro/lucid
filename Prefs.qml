@@ -967,6 +967,24 @@ Singleton {
             {"key": "dot", "name": I18n.tr("Dot"), "blurb": I18n.tr("One small dot, red while the screen is shared")}
         ]
     },
+    // thony: le due pill riscritte dai plugin di noctalia (lucidbar/ClaudeCode.qml, lucidbar/AirPods.qml)
+    {
+        "id": "claude",
+        "icon": "terminal",
+        "key": "showClaude",
+        "home": "right",
+        "name": "Claude Code",
+        "desc": "Il fiore di Bloom: gira mentre Claude lavora, diventa rosso quando serve un permesso; limiti, sessioni e token degli ultimi 7 giorni"
+    },
+    {
+        "id": "airpods",
+        "icon": "headphones",
+        "key": "showAirpods",
+        "home": "right",
+        "name": "AirPods",
+        "desc": "Batteria degli auricolari e della custodia, modalità d'ascolto e opzioni, tramite librepods",
+        "when": "mentre le AirPods sono connesse"
+    },
     {
         "id": "power",
         "icon": "power_settings_new",
@@ -1065,7 +1083,7 @@ Singleton {
     readonly property var idleKeys: ["idleDim", "idleDimAfter", "idleDimLevel", "idleDimKeyboard", "idleLock", "idleLockAfter", "idleScreenOff", "idleScreenOffAfter", "idleSuspend", "idleSuspendAfter", "idleSuspendOnAc", "idleLockBeforeSleep", "idleWakeAfterSleep", "idleRespectInhibitors", "idleWhileMedia", "aodEnabled"]
     readonly property var envKeys: ["envCursorTheme", "envCursorSize", "envCursorShadow", "envLegacyCursor", "envCursorStyle", "envCursorSet", "envIconTheme", "envLegacyIcons", "envIconSet", "envGtkTheme", "envQtStyle", "envQtPlatformTheme", "envColorScheme", "envFontSync", "envAppFont", "envAppFontSize", "envDocumentFont", "envDocumentFontSize", "envMonoFont", "envMonoFontSize", "envApplyGtk", "envApplyQt", "envApplyHypr", "envAdopted"]
     readonly property var specialKeys: ["specialScratchpad", "specialMusic", "specialComms", "specialTodo", "specialSysmon", "specialMusicApps", "specialCommsApps", "specialTodoApps", "specialSysmonApps", "specialKeepApps", "specialHideOnSwitch", "specialDim", "specialBlur", "specialGaps"]
-    readonly property var glassKeys: ["glassApps", "glassValues"]
+    readonly property var glassKeys: ["glassApps", "glassValues", "glassNoBlur"]
     readonly property var monitorKeys: ["monitorSetups", "monitorShellScreen", "monitorBarScreen", "monitorDockScreen", "monitorWorkspaces"]
     readonly property var notifKeys: ["toastEnabled", "toastTimeout", "toastUseAppTimeout", "toastCriticalSticky", "toastShowBody", "toastShowActions", "toastBodyLines", "notifShowIcons", "notifMaxHistory", "doNotDisturb", "dndAllowCritical", "dndFullscreen", "quietHours", "quietFrom", "quietTo", "notifSound", "notifSoundName", "notifSoundVolume", "notifSoundUrgentOnly", "notifMutedApps", "notifGrouping", "notifTimestamps", "notifProgress", "notifInlineReply", "toastMaxVisible"]
 
@@ -1225,6 +1243,8 @@ Singleton {
     property alias privacyToast: s.privacyToast
     property alias privacyAlwaysShown: s.privacyAlwaysShown
     property alias privacyStyle: s.privacyStyle
+    property alias showClaude: s.showClaude // thony
+    property alias showAirpods: s.showAirpods // thony
     property alias showPower: s.showPower
     property alias powerModuleActions: s.powerModuleActions
     property alias powerModuleConfirm: s.powerModuleConfirm
@@ -1425,6 +1445,16 @@ Singleton {
 
     property alias glassApps: s.glassApps
     property alias glassValues: s.glassValues
+    property alias glassNoBlur: s.glassNoBlur // thony: app senza sfocatura dietro
+    property alias barGlass: s.barGlass // thony: glass della barra, -1 = segue Glass
+    property alias barBlur: s.barBlur // thony: sfocatura dietro la barra
+    property alias blurAllOff: s.blurAllOff // thony: sfocatura spenta ovunque
+    property alias dockGlass: s.dockGlass // thony: glass del dock, -1 = segue Glass
+    property alias dockBlur: s.dockBlur // thony: sfocatura dietro il dock
+    property alias lumenGlass: s.lumenGlass // thony: glass di Lumen, -1 = segue Glass
+    property alias glassOpaqueFullscreen: s.glassOpaqueFullscreen // thony: app a schermo intero senza trasparenza
+    property alias glassOpaqueVideo: s.glassOpaqueVideo // thony: finestra piena sui siti di video
+    property alias glassVideoSites: s.glassVideoSites // thony: i siti, cercati nel titolo della finestra
 
     // per-output display config, JSON keyed by hyprland monitor selector
     property alias monitorSetups: s.monitorSetups
@@ -1790,6 +1820,8 @@ Singleton {
         "privacyToast": true,
         "privacyAlwaysShown": false,
         "privacyStyle": "marks",
+        "showClaude": true,
+        "showAirpods": true,
         "showPower": false,
         "powerModuleActions": "lock,suspend,hibernate,logout,reboot,shutdown",
         "powerModuleConfirm": true,
@@ -2044,6 +2076,16 @@ Singleton {
         "startupXdg": false,
         "glassApps": "vscodium",
         "glassValues": "vscodium=0.9",
+        "glassNoBlur": "",
+        "barGlass": -1,
+        "barBlur": true,
+        "blurAllOff": false,
+        "dockGlass": -1,
+        "dockBlur": false,
+        "lumenGlass": -1,
+        "glassOpaqueFullscreen": true,
+        "glassOpaqueVideo": true,
+        "glassVideoSites": "YouTube,Netflix,Twitch,Prime Video,Disney+,Crunchyroll,RaiPlay,Mediaset Infinity,NOW,DAZN,Vimeo",
         "monitorSetups": "{}",
         "monitorShellScreen": "",
         "monitorBarScreen": "",
@@ -2596,6 +2638,8 @@ Singleton {
             property bool privacyToast: true
             property bool privacyAlwaysShown: false
             property string privacyStyle: "marks"
+            property bool showClaude: true // thony
+            property bool showAirpods: true // thony
             property bool showPower: false
             property string powerModuleActions: "lock,suspend,hibernate,logout,reboot,shutdown"
             property bool powerModuleConfirm: true
@@ -2859,6 +2903,16 @@ Singleton {
             // the apps on the Glass page, and the ones given their own value
             property string glassApps: "vscodium"
             property string glassValues: "vscodium=0.9"
+            property string glassNoBlur: "" // thony
+            property real barGlass: -1 // thony
+            property bool barBlur: true // thony
+            property bool blurAllOff: false // thony
+            property real dockGlass: -1 // thony
+            property bool dockBlur: false // thony: era già spenta a mano
+            property real lumenGlass: -1 // thony
+            property bool glassOpaqueFullscreen: true // thony
+            property bool glassOpaqueVideo: true // thony
+            property string glassVideoSites: "YouTube,Netflix,Twitch,Prime Video,Disney+,Crunchyroll,RaiPlay,Mediaset Infinity,NOW,DAZN,Vimeo" // thony
             // what Settings > Displays gave each output, and which one the shell sits on
             property string monitorSetups: "{}"
             property string monitorShellScreen: ""

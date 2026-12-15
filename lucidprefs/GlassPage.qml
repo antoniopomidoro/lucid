@@ -76,6 +76,21 @@ Column {
 
         }
 
+        // thony: spegne la sfocatura di Hyprland ovunque (finestre, barra, dock), come
+        // fa la game mode, e la rimette com'era quando lo spegni
+        SettingRow {
+            title: "Sfocatura spenta ovunque"
+            description: Prefs.blurAllOff ? "Spenta per tutto, finestre già aperte comprese. Le scelte per app e per la barra restano salvate e tornano quando la riaccendi." : "Come la game mode, ma solo per la sfocatura: la trasparenza resta."
+
+            M3Switch {
+                checked: Prefs.blurAllOff
+                onToggled: (v) => {
+                    return Prefs.blurAllOff = v;
+                }
+            }
+
+        }
+
         SettingRow {
             title: I18n.tr("Where it lands")
             description: I18n.tr("Each surface is let through as far as it can take. A window's opacity dims its text along with its background; kitty's own does not, so the terminal can go all the way.")
@@ -145,9 +160,219 @@ Column {
 
     }
 
+    // thony: glass della sola barra in alto, staccato da quello del resto della shell
+    SettingCard {
+        title: "BARRA"
+        subtitle: "Quanto si vede attraverso la barra in alto, sfocatura compresa. Staccato dal Glass del resto della shell."
+
+        SettingRow {
+            title: "Glass della barra"
+            description: Prefs.barGlass < 0 ? "Segue Glass: " + page.pct(Theme.blurAmount) + "." : "Staccato da Glass: " + page.pct(Prefs.barGlass) + ". A 0% la barra è piena."
+            stacked: true
+
+            Row {
+                spacing: Theme.dp(16)
+                width: parent.width
+
+                M3Slider {
+                    width: parent.width - barFollow.width - Theme.dp(16)
+                    from: 0
+                    to: 100
+                    stepSize: 5
+                    suffix: "%"
+                    value: Math.round((Prefs.barGlass < 0 ? Theme.blurAmount : Prefs.barGlass) * 100)
+                    onMoved: (v) => {
+                        return Prefs.set("barGlass", Math.round(v) / 100);
+                    }
+                }
+
+                M3Button {
+                    id: barFollow
+
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: Prefs.barGlass < 0 ? "Segue Glass" : "Segui Glass"
+                    variant: Prefs.barGlass < 0 ? "tonal" : "filled"
+                    onClicked: Prefs.set("barGlass", -1)
+                }
+
+            }
+
+        }
+
+        SettingRow {
+            title: "Sfocatura della barra"
+            description: Prefs.barBlur ? "Dietro la barra si vede sfocato." : "Dietro la barra si vede nitido: resta solo la trasparenza."
+            showDivider: false
+
+            M3Switch {
+                checked: Prefs.barBlur
+                onToggled: (v) => {
+                    return Prefs.barBlur = v;
+                }
+            }
+
+        }
+
+    }
+
+    // thony: dock e Lumen, come la barra
+    SettingCard {
+        title: "DOCK"
+        subtitle: "Il glass del dock in basso, staccato da quello del resto della shell."
+
+        SettingRow {
+            title: "Glass del dock"
+            description: Prefs.dockGlass < 0 ? "Segue Glass: " + page.pct(Theme.blurAmount) + "." : "Staccato da Glass: " + page.pct(Prefs.dockGlass) + ". A 0% è pieno."
+            stacked: true
+
+            Row {
+                spacing: Theme.dp(16)
+                width: parent.width
+
+                M3Slider {
+                    width: parent.width - dockGlassFollow.width - Theme.dp(16)
+                    from: 0
+                    to: 100
+                    stepSize: 5
+                    suffix: "%"
+                    value: Math.round((Prefs.dockGlass < 0 ? Theme.blurAmount : Prefs.dockGlass) * 100)
+                    onMoved: (v) => {
+                        return Prefs.set("dockGlass", Math.round(v) / 100);
+                    }
+                }
+
+                M3Button {
+                    id: dockGlassFollow
+
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: Prefs.dockGlass < 0 ? "Segue Glass" : "Segui Glass"
+                    variant: Prefs.dockGlass < 0 ? "tonal" : "filled"
+                    onClicked: Prefs.set("dockGlass", -1)
+                }
+
+            }
+
+        }
+
+        SettingRow {
+            title: "Sfocatura del dock"
+            description: Prefs.dockBlur ? "Dietro il dock si vede sfocato." : "Dietro il dock si vede nitido: resta solo la trasparenza."
+            showDivider: false
+
+            M3Switch {
+                checked: Prefs.dockBlur
+                onToggled: (v) => {
+                    return Prefs.dockBlur = v;
+                }
+            }
+
+        }
+
+    }
+
+    SettingCard {
+        title: "LUMEN"
+        subtitle: "Il file manager di Lucid. Le finestre già aperte si aggiornano da sole."
+
+        SettingRow {
+            title: "Glass di Lumen"
+            description: Prefs.lumenGlass < 0 ? "Segue Glass: " + page.pct(Theme.blurAmount) + "." : "Staccato da Glass: " + page.pct(Prefs.lumenGlass) + ". A 0% è pieno."
+            stacked: true
+
+            Row {
+                spacing: Theme.dp(16)
+                width: parent.width
+
+                M3Slider {
+                    width: parent.width - lumenGlassFollow.width - Theme.dp(16)
+                    from: 0
+                    to: 100
+                    stepSize: 5
+                    suffix: "%"
+                    value: Math.round((Prefs.lumenGlass < 0 ? Theme.blurAmount : Prefs.lumenGlass) * 100)
+                    onMoved: (v) => {
+                        return Prefs.set("lumenGlass", Math.round(v) / 100);
+                    }
+                }
+
+                M3Button {
+                    id: lumenGlassFollow
+
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: Prefs.lumenGlass < 0 ? "Segue Glass" : "Segui Glass"
+                    variant: Prefs.lumenGlass < 0 ? "tonal" : "filled"
+                    onClicked: Prefs.set("lumenGlass", -1)
+                }
+
+            }
+
+        }
+
+        SettingRow {
+            title: "Sfocatura dietro Lumen"
+            description: !Glass.isBlurOff("lumen") ? "Dietro Lumen si vede sfocato." : "Dietro Lumen si vede nitido: resta solo la trasparenza."
+            showDivider: false
+
+            M3Switch {
+                checked: !Glass.isBlurOff("lumen")
+                onToggled: (v) => {
+                    return Glass.setBlurOff("lumen", !v);
+                }
+            }
+
+        }
+
+    }
+
     SettingCard {
         title: I18n.tr("APPS")
         subtitle: I18n.tr("kitty is set through its own config. The rest become Hyprland window rules, which fade the whole window, text included, so they sit far shallower.")
+
+        // thony: a schermo intero (video, giochi) le app in glass tornano piene
+        SettingRow {
+            title: "Opache a schermo intero"
+            description: "Un video o un gioco a schermo intero (anche in Chrome) non lascia vedere il desktop dietro. In finestra resta la trasparenza: Hyprland la applica alla finestra intera, non a un pezzo."
+
+            M3Switch {
+                checked: Prefs.glassOpaqueFullscreen
+                onToggled: (v) => {
+                    return Prefs.glassOpaqueFullscreen = v;
+                }
+            }
+
+        }
+
+        // thony: piena anche in finestra, finché la scheda attiva è un sito di video
+        SettingRow {
+            title: "Opache sui siti di video"
+            description: "Anche non a schermo intero: la finestra torna piena finché il titolo (la scheda attiva, nei browser) contiene uno dei siti qui sotto, e torna trasparente quando cambi scheda."
+
+            M3Switch {
+                checked: Prefs.glassOpaqueVideo
+                onToggled: (v) => {
+                    return Prefs.glassOpaqueVideo = v;
+                }
+            }
+
+        }
+
+        SettingRow {
+            visible: Prefs.glassOpaqueVideo
+            title: "Siti di video"
+            resetKey: "glassVideoSites"
+            description: "Separati da virgole, maiuscole o minuscole non contano. Premi Invio per salvare."
+            stacked: true
+
+            M3TextField {
+                width: parent.width
+                placeholder: "YouTube, Netflix, Twitch"
+                text: Prefs.glassVideoSites
+                onAccepted: (v) => {
+                    return Prefs.glassVideoSites = v;
+                }
+            }
+
+        }
 
         SettingRow {
             title: I18n.tr("Apps under glass")
@@ -194,6 +419,10 @@ Column {
                 description: (own ? I18n.tr("Set apart from the slider, at %1.", page.pct(Glass.opacityOf(modelData))) : I18n.tr("Follows Glass — %1 while it is %2.", page.pct(Glass.followFor(modelData)), page.blurLabels[page.blurIndex])) + route
                 stacked: true
 
+                Column {
+                width: parent.width
+                spacing: Theme.dp(12)
+
                 Row {
                     spacing: Theme.dp(16)
                     width: parent.width
@@ -219,6 +448,51 @@ Column {
                         variant: own ? "filled" : "tonal"
                         onClicked: Glass.setOpacity(modelData, own ? -1 : Glass.followFor(modelData))
                     }
+
+                }
+
+                // thony: la sfocatura dietro la finestra, app per app (kitty compreso)
+                Item {
+                    width: parent.width
+                    height: Math.max(blurLabel.implicitHeight, blurSwitch.implicitHeight)
+
+                    Column {
+                        anchors.left: parent.left
+                        anchors.right: blurSwitch.left
+                        anchors.rightMargin: Theme.dp(12)
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: Theme.dp(2)
+
+                        Text {
+                            id: blurLabel
+
+                            text: "Sfocatura dietro la finestra"
+                            color: Theme.text
+                            font.family: Theme.fontFamily
+                            font.pixelSize: Theme.fontBodyMd
+                        }
+
+                        Text {
+                            width: parent.width
+                            text: Glass.isBlurOff(modelData) ? "Spenta: dietro si vede nitido" : "Accesa: dietro si vede sfocato"
+                            color: Theme.subtextDim
+                            font.family: Theme.fontFamily
+                            font.pixelSize: Theme.fontBody
+                            wrapMode: Text.WordWrap
+                        }
+                    }
+
+                    M3Switch {
+                        id: blurSwitch
+
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        checked: !Glass.isBlurOff(modelData)
+                        onToggled: (v) => {
+                            return Glass.setBlurOff(modelData, !v);
+                        }
+                    }
+                }
 
                 }
 
