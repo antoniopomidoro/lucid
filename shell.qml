@@ -872,6 +872,7 @@ ShellRoot {
                 "privacy": privacyMod,
                 "claude": claudeMod,
                 "airpods": airpodsMod,
+                "resources": resourcesMod,
                 "power": powerMod,
                 "window": windowMod,
                 "start": startMod,
@@ -879,7 +880,7 @@ ShellRoot {
             })
             // what BarPill looks itself up in, for a right click to its card
             readonly property var moduleById: bar.pillFor
-            readonly property var modules: [workspacesMod, mprisMod, sysTrayMod, clockMod, notifMod, systemMod, privacyMod, claudeMod, airpodsMod, powerMod, windowMod, startMod, appsMod, launcherPanel, wsSeat]
+            readonly property var modules: [workspacesMod, mprisMod, sysTrayMod, clockMod, notifMod, systemMod, privacyMod, claudeMod, airpodsMod, resourcesMod, powerMod, windowMod, startMod, appsMod, launcherPanel, wsSeat]
 
             // which modules switched on have left the bar for now, for the Bar
             // page's arrangement
@@ -1471,6 +1472,29 @@ ShellRoot {
 
             }
 
+            Resources {
+                id: resourcesMod
+
+                popupAlign: bar.alignOf("resources")
+                hostWindow: bar
+                x: bar.xOf("resources")
+                editLifted: bar.dragKey === "resources"
+                anchors.top: parent.top
+                anchors.topMargin: bar.rowY + bar.liftOf("resources")
+
+                Behavior on x {
+                    enabled: bar.laidOut && bar.shuffling && bar.dragKey !== "resources"
+
+                    NumberAnimation {
+                        duration: Theme.barDurEnter
+                        easing.type: Easing.Bezier
+                        easing.bezierCurve: Theme.easeEmphasizedDecel
+                    }
+
+                }
+
+            }
+
             AirPods {
                 id: airpodsMod
 
@@ -1827,6 +1851,10 @@ ShellRoot {
                     mod: airpodsMod
                 }
 
+                ModuleRegion { // thony
+                    mod: resourcesMod
+                }
+
                 ModuleRegion {
                     mod: powerMod
                 }
@@ -2112,6 +2140,11 @@ ShellRoot {
                     mod: airpodsMod
                 }
 
+                ModuleRegion { // thony
+                    blur: true
+                    mod: resourcesMod
+                }
+
                 ModuleRegion {
                     blur: true
                     mod: powerMod
@@ -2230,6 +2263,24 @@ ShellRoot {
         id: dock
 
         osd: osdMod
+        peers: dockTwins.instances
+    }
+
+    // thony: gli altri schermi, con Displays → The dock on its own → Every display
+    Variants {
+        id: dockTwins
+
+        model: Monitors.dockEverywhere && dock.screen ? Quickshell.screens.filter((s) => {
+            return s.name !== dock.screen.name;
+        }) : []
+
+        Dock {
+            required property var modelData
+
+            screen: modelData
+            leadDock: dock
+        }
+
     }
 
     // edit mode's toolbar and its sheet of options, over everything

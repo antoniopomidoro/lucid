@@ -495,6 +495,13 @@ PanelWindow {
                 sw.closeAt(sw.index);
                 break;
             default:
+                // thony: con il selettore aperto, un numero (1-9, 0 = 10) sposta la
+                // finestra selezionata in quel workspace, senza seguirla
+                if (e.key >= Qt.Key_0 && e.key <= Qt.Key_9 && sw.selected() !== "") {
+                    const n = e.key === Qt.Key_0 ? 10 : e.key - Qt.Key_0;
+                    Hyprland.dispatch("hl.dsp.window.move({ window = \"address:" + sw.selected() + "\", workspace = \"" + n + "\", follow = false })");
+                    break;
+                }
                 return ;
             }
             e.accepted = true;

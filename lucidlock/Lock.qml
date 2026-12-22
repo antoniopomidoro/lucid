@@ -25,8 +25,9 @@ Scope {
                 // under a settled always-on display it stops drawing, and every
                 // drift and nudge on it stops too; the field still hears the keys
                 visible: dozer.k < 1
-                // only the shell's own screen gets the field and the cards
-                primary: !Monitors.mainScreen || pane.screen === Monitors.mainScreen
+                // thony: campo password e schede su tutti gli schermi, non solo sul
+                // principale. con "Other screens: Nothing" gli altri restano vuoti
+                primary: Prefs.lockOtherScreens !== "blank" || !Monitors.mainScreen || pane.screen === Monitors.mainScreen
                 capture: Lockscreen.captureFor(pane.screen)
                 paperSize: pane.screen ? Qt.size(pane.screen.width, pane.screen.height) : Qt.size(0, 0)
             }

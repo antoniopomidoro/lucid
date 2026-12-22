@@ -13,7 +13,7 @@ hl.env("QT_QPA_PLATFORMTHEME", "qt6ct")
 hl.env("XCURSOR_THEME", "lucid-cursors")
 -- moved to Lucid Settings > Startup: hl.env("HYPRCURSOR_THEME", "lucid-cursors")
 -- moved to Lucid Settings > Startup: hl.env("HYPRCURSOR_SIZE", "24")
-hl.env("QS_ICON_THEME", "FairyWren_Dark")
+hl.env("QS_ICON_THEME", "FairyWren_Light")
 
 -- set from lucid settings > environment
 hl.env("HYPRCURSOR_THEME", "lucid-cursors")

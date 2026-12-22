@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Shapes
 import Quickshell.Bluetooth
+import Quickshell.Io
 import qs
 import qs.lucidui
 
@@ -21,14 +22,21 @@ Item {
     readonly property bool anyConnecting: (adapter && adapter.devices) ? adapter.devices.values.some((d) => {
         return d.state === BluetoothDeviceState.Connecting;
     }) : false
-    readonly property bool discovering: !!(root.adapter && root.adapter.discovering)
-    // only a scan this panel started is ours to stop; bluez refuses the rest
-    property bool ownScan: false
+    // thony: adapter.discovering resta true finché un qualsiasi programma cerca (librepods lo fa
+    // di continuo) e bluez non lascia fermare le ricerche altrui: qui conta solo la nostra
+    readonly property bool discovering: scanner.running
 
-    onDiscoveringChanged: {
-        if (!root.discovering)
-            root.ownScan = false;
+    onBtEnabledChanged: {
+        if (!root.btEnabled)
+            scanner.running = false;
 
+    }
+
+    // bluez chiude la ricerca da solo quando questo processo esce
+    Process {
+        id: scanner
+
+        command: ["bluetoothctl", "--timeout", "20", "scan", "on"]
     }
 
     readonly property string label: {
@@ -153,13 +161,9 @@ Item {
             }
 
             Timer {
-                interval: 20000
-                running: root.discovering && root.ownScan
-                onTriggered: {
-                    if (root.adapter)
-                        root.adapter.discovering = false;
-
-                }
+                interval: 21000
+                running: root.discovering
+                onTriggered: scanner.running = false
             }
 
             Rectangle {
@@ -183,8 +187,7 @@ Item {
                         if (!root.adapter)
                             return ;
 
-                        root.ownScan = !root.discovering;
-                        root.adapter.discovering = !root.discovering;
+                        scanner.running = !scanner.running;
                     }
                 }
 

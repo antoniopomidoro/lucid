@@ -4,14 +4,11 @@ import Quickshell.Io
 import qs
 import qs.lucidui
 
-// thony: Claude Code sulla barra, riscritto per Lucid dal plugin Bloom di noctalia
-// (teslaoruz/bloom-bar, MIT). Il lavoro vero lo fa il backend di bloom-bar
-// (~/.local/share/claude-tray): gli hook di Claude Code e il daemon scrivono
-// ~/.local/state/claude-tray/status.json, questa pill lo legge e basta.
+// thony: Claude Code sulla barra, dal plugin Bloom di noctalia (teslaoruz/bloom-bar, MIT).
+// Legge ~/.local/state/claude-tray/status.json, scritto dal backend di bloom-bar.
 BarPill {
     id: root
 
-    // ---- dati, da status.json ----
     readonly property string statusPath: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/claude-tray/status.json"
     readonly property string focusScript: Quickshell.env("HOME") + "/.local/share/claude-tray/focus.sh"
 
@@ -30,7 +27,6 @@ BarPill {
     readonly property bool hasLimits: root.fiveHour >= 0
     readonly property string modelName: root.limits.model || ""
 
-    // ---- il fiore: gli stessi fotogrammi dello spinner della CLI ----
     readonly property var frames: ["·", "✢", "✳", "∗", "✻", "✽", "✻", "∗", "✳", "✢"]
     property int frame: 0
 
@@ -52,7 +48,6 @@ BarPill {
         return "In attesa";
     }
 
-    // verde finché c'è margine, giallo quando si avvicina, rosso al limite
     function limitColour(pct) {
         if (pct >= 90)
             return Theme.error;
@@ -80,7 +75,6 @@ BarPill {
         return Math.floor(d / 3600) + "h";
     }
 
-    // "si azzera alle 20:40", oppure "lun 09:00" se è più lontano
     function fmtReset(ts) {
         if (!ts)
             return "";
@@ -102,8 +96,6 @@ BarPill {
         return s.indexOf(home) === 0 ? "~" + s.slice(home.length) : s;
     }
 
-    // focus.sh porta in primo piano il terminale della sessione e rimette il
-    // puntatore dov'era; prova sia la sintassi Lua di Hyprland sia quella classica
     function focusSession(address) {
         if (!address)
             return;
@@ -127,8 +119,6 @@ BarPill {
         }
     }
 
-    // Il daemon pubblica con un rename atomico, che cambia l'inode sotto al
-    // watcher e lo lascia muto: per questo si rilegge anche a tempo, come Bloom.
     Timer {
         running: Prefs.showClaude
         interval: 1000
@@ -154,7 +144,6 @@ BarPill {
                 root.limits = data.limits || ({});
                 root.backendUp = true;
             } catch (e) {
-                // un file scritto a metà: vince la lettura successiva
             }
         }
     }
@@ -176,8 +165,6 @@ BarPill {
             anchors.centerIn: parent
             spacing: Theme.barDp(5)
 
-            // gli spicchi hanno larghezze diverse: il glifo sta in una scatola
-            // larga quanto il più largo, così la pill non balla mentre gira
             Item {
                 anchors.verticalCenter: parent.verticalCenter
                 width: widest.advanceWidth
@@ -190,14 +177,14 @@ BarPill {
                     text: "✽"
                 }
 
-                Text {
+                LText {
+                    role: "titleMedium"
                     id: glyph
 
                     anchors.centerIn: parent
                     text: root.busy ? root.frames[root.frame] : (root.waiting ? "✳" : "✽")
                     color: root.stateColour(root.status)
-                    font.family: Theme.fontFamily
-                    font.pixelSize: Theme.barFs(16)
+                    size: Theme.barType("titleMedium")
 
                     Behavior on color {
                         ColorAnimation {
@@ -205,7 +192,6 @@ BarPill {
                         }
                     }
 
-                    // in attesa di un permesso: respira, come i segni della privacy
                     SequentialAnimation on opacity {
                         loops: Animation.Infinite
                         running: root.waiting
@@ -225,24 +211,22 @@ BarPill {
                 }
             }
 
-            // quante sessioni, solo da due in su
-            Text {
+            LText {
+                role: "labelLarge"
                 visible: root.count > 1
                 anchors.verticalCenter: parent.verticalCenter
                 text: root.count
                 color: root.stateColour(root.status)
-                font.family: Theme.fontFamily
-                font.pixelSize: Theme.barFs(11)
-                font.weight: Font.DemiBold
+                size: Theme.barType("labelLarge")
+                weight: 600
             }
 
-            // il limite delle cinque ore, sempre accanto al fiore ("--" finché non arriva)
-            Text {
+            LText {
+                role: "labelLarge"
                 anchors.verticalCenter: parent.verticalCenter
                 text: root.hasLimits ? Math.round(root.fiveHour) + "%" : "--%"
                 color: !root.hasLimits ? Theme.subtextDim : (root.fiveHour >= 70 ? root.limitColour(root.fiveHour) : Theme.text)
-                font.family: Theme.fontFamily
-                font.pixelSize: Theme.barFs(12)
+                size: Theme.barType("labelLarge")
             }
         }
     ]
@@ -257,56 +241,32 @@ BarPill {
             anchors.margins: Theme.dp(16)
             spacing: Theme.dp(12)
 
-            // ---- intestazione ----
             Column {
                 width: parent.width
                 spacing: Theme.dp(2)
 
-                Text {
+                LText {
+                    role: "labelLarge"
                     text: "Claude Code"
                     color: Theme.accent
-                    font.family: Theme.fontFamily
-                    font.pixelSize: Theme.fontLabelLg
-                    font.weight: Font.DemiBold
+                    weight: 600
                 }
 
-                Text {
+                LText {
                     width: parent.width
                     text: !root.backendUp ? "Il backend di Bloom non è attivo" : [root.stateLabel(root.status), root.count === 1 ? "1 sessione" : root.count + " sessioni", root.modelName].filter((s) => {
                         return s !== "";
                     }).join(" · ")
                     color: Theme.subtext
-                    font.family: Theme.fontFamily
-                    font.pixelSize: Theme.fontBodyMd
+                    role: "bodyMedium"
                     elide: Text.ElideRight
                 }
             }
 
-            Text {
-                visible: !root.backendUp
-                width: parent.width
-                text: "Controlla con:  systemctl --user status claude-tray"
-                color: Theme.subtextDim
-                font.family: Theme.fontFamily
-                font.pixelSize: Theme.fontLabelLg
-                wrapMode: Text.WordWrap
-            }
-
-            // ---- limiti veri di /status ----
             Column {
                 visible: root.backendUp
                 width: parent.width
                 spacing: Theme.dp(10)
-
-                Text {
-                    visible: !root.hasLimits
-                    width: parent.width
-                    text: "I limiti arrivano quando una sessione di Claude Code disegna la sua statusline."
-                    color: Theme.subtextDim
-                    font.family: Theme.fontFamily
-                    font.pixelSize: Theme.fontLabelLg
-                    wrapMode: Text.WordWrap
-                }
 
                 Repeater {
                     model: [
@@ -329,21 +289,19 @@ BarPill {
                             width: parent.width
                             height: limitName.implicitHeight
 
-                            Text {
+                            LText {
+                                role: "bodyMedium"
                                 id: limitName
 
                                 text: limitRow.modelData.name
                                 color: Theme.text
-                                font.family: Theme.fontFamily
-                                font.pixelSize: Theme.fontBodyMd
                             }
 
-                            Text {
+                            LText {
+                                role: "labelLarge"
                                 anchors.right: parent.right
                                 text: Math.round(limitRow.pct) + "%   " + root.fmtReset(limitRow.modelData.block.resets_at)
                                 color: Theme.subtext
-                                font.family: Theme.fontFamily
-                                font.pixelSize: Theme.fontLabelLg
                             }
                         }
 
@@ -357,14 +315,12 @@ BarPill {
                 }
             }
 
-            // ---- sessioni: un clic porta in primo piano il terminale ----
-            Text {
+            LText {
+                role: "labelMedium"
                 visible: root.count > 0
                 text: "SESSIONI"
                 color: Theme.subtextDim
-                font.family: Theme.fontFamily
-                font.pixelSize: Theme.fontLabelMd
-                font.weight: Font.DemiBold
+                weight: 600
                 font.letterSpacing: 1
             }
 
@@ -401,26 +357,25 @@ BarPill {
                         anchors.verticalCenter: parent.verticalCenter
                         spacing: Theme.dp(1)
 
-                        Text {
+                        LText {
+                            role: "bodyMedium"
                             width: parent.width
                             text: root.folderOf(sessionRow.modelData.cwd)
                             color: Theme.text
-                            font.family: Theme.fontFamily
-                            font.pixelSize: Theme.fontBodyMd
                             elide: Text.ElideRight
                         }
 
-                        Text {
+                        LText {
+                            role: "labelMedium"
                             width: parent.width
                             text: root.homeShort(sessionRow.modelData.cwd)
                             color: Theme.subtextDim
-                            font.family: Theme.fontFamily
-                            font.pixelSize: Theme.fontLabelMd
                             elide: Text.ElideMiddle
                         }
                     }
 
-                    Text {
+                    LText {
+                        role: "labelLarge"
                         id: sessionState
 
                         anchors.right: parent.right
@@ -428,8 +383,6 @@ BarPill {
                         anchors.verticalCenter: parent.verticalCenter
                         text: root.stateLabel(sessionRow.modelData.state) + "  " + root.fmtAgo(sessionRow.modelData.ts || 0)
                         color: root.stateColour(sessionRow.modelData.state)
-                        font.family: Theme.fontFamily
-                        font.pixelSize: Theme.fontLabelLg
                     }
 
                     MouseArea {
@@ -444,30 +397,27 @@ BarPill {
                 }
             }
 
-            // ---- ultimi 7 giorni ----
             Item {
                 visible: root.backendUp
                 width: parent.width
                 height: weekTitle.implicitHeight
 
-                Text {
+                LText {
+                    role: "labelMedium"
                     id: weekTitle
 
                     text: "ULTIMI 7 GIORNI"
                     color: Theme.subtextDim
-                    font.family: Theme.fontFamily
-                    font.pixelSize: Theme.fontLabelMd
-                    font.weight: Font.DemiBold
+                    weight: 600
                     font.letterSpacing: 1
                 }
 
-                Text {
+                LText {
+                    role: "labelLarge"
                     anchors.right: parent.right
                     anchors.verticalCenter: weekTitle.verticalCenter
                     text: root.fmtTokens(root.week.tokens || 0) + " token · " + (root.week.requests || 0) + " richieste"
                     color: Theme.subtext
-                    font.family: Theme.fontFamily
-                    font.pixelSize: Theme.fontLabelLg
                 }
             }
 
@@ -511,16 +461,14 @@ BarPill {
                             color: dayCol.today ? Theme.accent : Theme.alpha(Theme.accent, 0.45)
                         }
 
-                        Text {
+                        LText {
+                            role: "labelMedium"
                             id: dayLabel
 
                             anchors.bottom: parent.bottom
                             anchors.horizontalCenter: parent.horizontalCenter
-                            // "2026-12-15" -> iniziale del giorno della settimana
                             text: Qt.formatDate(new Date(dayCol.modelData.date + "T12:00:00"), "ddd").charAt(0).toUpperCase()
                             color: dayCol.today ? Theme.text : Theme.subtextDim
-                            font.family: Theme.fontFamily
-                            font.pixelSize: Theme.fontLabelMd
                         }
                     }
                 }

@@ -53,6 +53,14 @@ Item {
     }
     // every display has a workspace up, so the one in use is the focused display's
     readonly property int activeWsId: {
+        // thony: con una barra per schermo, ognuna segna il desktop del suo
+        // schermo e non quello dello schermo dove sta il mouse
+        if (Monitors.barEverywhere) {
+            const own = root.refMonitor ? root.refMonitor.activeWorkspace : null;
+            if (own && own.id > 0)
+                return own.id;
+
+        }
         let shown = -1;
         for (const w of Hyprland.workspaces.values) {
             if (w.id <= 0)

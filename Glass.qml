@@ -242,6 +242,9 @@ Singleton {
 
         }
 
+        // thony: il terminale a tendina
+        out += root.qatLua;
+
         // thony: interruttore generale, lo applica glass.lua come la game mode
         if (Prefs.blurAllOff)
             out += "    blur_off = true,\n";
@@ -370,6 +373,36 @@ Singleton {
             }
         }
 
+    }
+
+    // ---- thony: terminale a tendina (F12) ----------------------------------
+    // Una finestra di kitty flottante nel workspace speciale "dropdown", così ha
+    // gli angoli stondati e le animazioni delle finestre. Posizione e misure
+    // seguono la barra e lo spazio dai bordi di Hyprland; le scrive qui sotto in
+    // lucid-glass.lua e glass.lua ne fa una regola. L'opacità cambia dal vivo.
+    readonly property string qatSocket: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/kitty-dropdown"
+    readonly property real qatOpacity: Prefs.qatGlass < 0 ? root.kittyOpacity : root.round2(1 - Prefs.qatGlass)
+    readonly property int qatGap: Math.round(HyprConfig.num("general.gaps_out", 9))
+    readonly property var qatScreen: Quickshell.screens.length > 0 ? Quickshell.screens[0] : null
+    readonly property int qatTop: Math.round((Prefs.barAutoHide ? 0 : Prefs.effectiveBarTopMargin + Theme.dp(Prefs.barHeight) + Prefs.shellGap) + root.qatGap)
+    readonly property string qatLua: !root.qatScreen ? "" : "    dropdown = { x = " + root.qatGap + ", y = " + root.qatTop + ", w = " + (root.qatScreen.width - 2 * root.qatGap) + ", h = " + Math.round(root.qatScreen.height * Prefs.qatHeight / 100) + ", opacity = " + root.qatOpacity.toFixed(2) + ", blur = " + (Prefs.qatBlur ? "true" : "false") + ", socket = " + root.luaStr(root.qatSocket) + " },\n"
+
+    onQatOpacityChanged: qatLive.restart()
+
+    Timer {
+        id: qatLive
+
+        interval: 250
+        repeat: false
+        onTriggered: {
+            qatProc.running = false;
+            qatProc.command = ["kitten", "@", "--to", "unix:" + root.qatSocket, "set-background-opacity", "--all", root.qatOpacity.toFixed(2)];
+            qatProc.running = true;
+        }
+    }
+
+    Process {
+        id: qatProc
     }
 
     // ---- kitty ------------------------------------------------------------

@@ -393,7 +393,9 @@ Singleton {
         return (r % 1 === 0 ? String(r) : String(r).replace(/0+$/, "").replace(/\.$/, "")) + " Hz";
     }
 
-    readonly property var scaleOptions: [1, 1.25, 1.5, 1.75, 2, 2.5, 3]
+    // thony: aggiunto 4/3 (133%: 1920x1200 logici sul 2560x1600). Originale: [1, 1.25, 1.5, 1.75, 2, 2.5, 3]
+    // e 5/6 (83%: 2304x1296 logici sul 1920x1080), il primo sotto il 100% che divide esatto
+    readonly property var scaleOptions: [5 / 6, 1, 1.25, 4 / 3, 1.5, 1.75, 2, 2.5, 3]
 
     // scaling a 1080p panel past 200% leaves less room than any window wants,
     // so the page only offers what this panel can actually carry, each as the
@@ -404,6 +406,10 @@ Singleton {
         const cur = root.scaleOf(key);
         const out = [];
         for (const v of root.scaleOptions) {
+            // thony: sotto il 100% solo sui pannelli fino a 1920 di larghezza
+            if (v < 1 && p && p.w > 1920)
+                continue;
+
             const s = root.fitScale(res, v);
             if ((!p || p.w / s >= 960) && out.indexOf(s) === -1)
                 out.push(s);
@@ -765,6 +771,8 @@ Singleton {
     // with a bar on every display, only one of them turns into notification
     // popups: the shell's own display, or the one being worked on
     readonly property var popupScreen: root.shellPlacement || root.focusedScreen || root.mainScreen
+    // thony: "*" mette un dock su ogni schermo; il principale sta sul primo
+    readonly property bool dockEverywhere: Prefs.monitorDockScreen === "*"
     readonly property var dockPlacement: root.placementFor(Prefs.monitorDockScreen) || root.shellPlacement
 
     // unplugging a display tears down the surfaces that were on it for good:
@@ -872,6 +880,10 @@ Singleton {
             root.setBarScreen("*");
             return "*";
         }
+        if (which === "dock" && (every === "*" || every === "all" || every === "every" || every === "everywhere")) {
+            root.setDockScreen("*");
+            return "*";
+        }
         const from = which === "bar" ? root.keyOf(root.barPlacement) : (which === "dock" ? root.keyOf(root.dockPlacement) : root.shellKey);
         const key = root.resolveKey(spec, from);
         if (key === null)
@@ -901,7 +913,7 @@ Singleton {
             if (root.barEverywhere || root.keyOf(root.barPlacement) === k)
                 on.push("bar");
 
-            if (root.keyOf(root.dockPlacement) === k)
+            if (root.dockEverywhere || root.keyOf(root.dockPlacement) === k)
                 on.push("dock");
 
             return "  " + o.name + "  " + o.width + "x" + o.height + (o.description !== "" ? "  " + o.description : "") + (on.length > 0 ? "  <- " + on.join(", ") : "");

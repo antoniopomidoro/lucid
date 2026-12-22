@@ -1,0 +1,61 @@
+[config]
+
+[templates.quickshell]
+input_path = '~/.config/matugen/templates/quickshell-colors.json'
+output_path = '~/.cache/quickshell/matugen.json'
+
+[templates.vscode-raw]
+input_path = '~/.config/matugen/templates/vscode-colors'
+output_path = '~/.cache/matugen/vscode-colors'
+
+[templates.vscode-json]
+input_path = '~/.config/matugen/templates/vscode-colors.json'
+output_path = '~/.cache/matugen/vscode-colors.json'
+
+[templates.hyprland]
+input_path = '~/.config/matugen/templates/hyprland-colors.lua'
+output_path = '~/.config/hypr/colors.conf'
+
+[templates.kitty]
+input_path = '~/.config/matugen/templates/kitty.conf'
+output_path = '~/.config/kitty/matugen-colors.conf'
+post_hook = 'killall -SIGUSR1 kitty 2>/dev/null || true'
+
+[templates.gtk3]
+input_path = '~/.config/matugen/templates/gtk-colors.css'
+output_path = '~/.config/gtk-3.0/colors.css'
+
+[templates.gtk4]
+input_path = '~/.config/matugen/templates/gtk-colors.css'
+output_path = '~/.config/gtk-4.0/colors.css'
+
+[templates.qt6ct]
+input_path = '~/.config/matugen/templates/qt6ct-colors.conf'
+output_path = '~/.config/qt6ct/colors/lucid.conf'
+post_hook = 'touch -c ~/.config/qt6ct/qt6ct.conf'
+
+[templates.kde]
+input_path = '~/.config/matugen/templates/kde-colors.colors'
+output_path = '~/.local/share/color-schemes/Lucid.colors'
+
+[templates.zen]
+input_path = '~/.config/matugen/templates/zen-userchrome.css'
+output_path = '/home/thony/.config/zen/8vd9mssm.Default (release)/chrome/lucid-zen.css'
+
+[templates.zen-sites]
+input_path = '~/.config/matugen/templates/zen-sites.css'
+output_path = '/home/thony/.config/zen/8vd9mssm.Default (release)/chrome/lucid-sites.css'
+
+[templates.intellij-accent]
+input_path = '~/.config/matugen/templates/intellij-accent.txt'
+output_path = '~/.cache/lucid/intellij-accent.txt'
+post_hook = '/home/thony/.config/matugen/intellij-accent.sh'
+
+[templates.vesktop]
+input_path = '~/.config/matugen/templates/midnight-discord.css'
+output_path = '~/.config/vesktop/themes/midnight-discord.css'
+
+# thony: colori di fish e fzf
+[templates.fish]
+input_path = '~/.config/matugen/templates/fish-colors.fish'
+output_path = '~/.config/fish/conf.d/matugen-colors.fish'

@@ -1,0 +1,27 @@
+#!/bin/bash
+# thony (22/12): sfondo sui monitor collegati dopo. set-wallpaper.sh lo mette solo
+# quando si cambia sfondo, quindi un monitor nuovo resta nero.
+#   sfondo-monitor NOME   mette lo sfondo attuale su quell'uscita (monitor.added)
+#   sfondo-monitor        solo sulle uscite che non mostrano ancora un'immagine
+# Avviato da ~/.config/hypr/hypr-user.lua.
+WP=$(command -v awww || command -v swww) || exit 0
+RULES="$HOME/.config/lucid/wallpaper-outputs.conf"
+
+# all'avvio il demone puo' non essere ancora pronto
+for _ in $(seq 40); do "$WP" query > /dev/null 2>&1 && break; sleep 0.25; done
+sleep 1 # il demone vede l'uscita nuova un attimo dopo Hyprland
+
+img=$(cat "$HOME/.cache/current_wallpaper" 2>/dev/null)
+metti() {
+  local out=$1 pic=$img a
+  # immagine propria dell'uscita, se c'e' una regola in wallpaper-outputs.conf
+  for a in $(awk -v o="$out" '$1 == o { $1 = ""; print }' "$RULES" 2>/dev/null); do
+    a="${a/#\~/$HOME}"; [ -f "$a" ] && pic=$a
+  done
+  [ -f "$pic" ] && "$WP" img "$pic" -o "$out" --transition-type fade --transition-duration 1
+}
+
+if [ -n "${1:-}" ]; then metti "$1"; exit; fi
+hyprctl monitors | awk '/^Monitor /{print $2}' | while read -r out; do
+  "$WP" query | grep -E "(^|[ :])$out:" | grep -q "image:" || metti "$out"
+done

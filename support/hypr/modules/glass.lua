@@ -45,6 +45,8 @@ local touchedBlur = {}
 local opaqueFs = false
 -- thony: finestra piena se il titolo contiene un sito di video (video_titles nel file)
 local videoTitles = {}
+-- thony: le impostazioni del terminale a tendina, dall'ultimo apply
+local dropdown = {}
 local current = {}
 
 local function isFullscreen(w)
@@ -66,7 +68,8 @@ end
 
 function M.apply()
     local cfg = config()
-    for _, r in ipairs(rules) do r:set_enabled(false) end
+    -- thony: in pcall, così una regola senza set_enabled non blocca il resto
+    for _, r in ipairs(rules) do pcall(function() r:set_enabled(false) end) end
     rules = {}
 
     local want = {}
@@ -135,6 +138,26 @@ function M.apply()
     touched = want
     touchedBlur = noblur
 
+    -- thony: il terminale a tendina (F12): flottante, nel workspace speciale
+    -- "dropdown", con posizione e misure scritte da Lucid
+    dropdown = type(cfg.dropdown) == "table" and cfg.dropdown or {}
+    if tonumber(dropdown.w) and tonumber(dropdown.h) then
+        pcall(function()
+            rules[#rules + 1] = hl.window_rule({
+                match     = { class = "^(kitty-dropdown)$" },
+                float     = true,
+                workspace = "special:dropdown silent",
+                size      = { tonumber(dropdown.w), tonumber(dropdown.h) },
+                move      = { tonumber(dropdown.x) or 0, tonumber(dropdown.y) or 0 },
+            })
+        end)
+    end
+    if dropdown.blur == false then
+        pcall(function()
+            rules[#rules + 1] = hl.window_rule({ match = { class = "^(kitty-dropdown)$" }, no_blur = true })
+        end)
+    end
+
     -- thony: sfocatura spenta ovunque. Stesso metodo della game mode: hl.config
     -- vale subito per tutte le finestre aperte, e il valore di prima resta in un
     -- globale (LucidBlurOff) per rimetterlo. Se la game mode è attiva è lei a
@@ -168,6 +191,39 @@ local function refresh(w)
 end
 for _, ev in ipairs({ "window.fullscreen", "window.title", "window.open" }) do
     pcall(hl.on, ev, refresh)
+end
+
+-- thony: F12 la prima volta. Il workspace si mostra quando arriva kitty, non
+-- prima: mostrato vuoto, Hyprland lo richiudeva e kitty finiva nascosto
+local dropdownWaiting = 0
+pcall(hl.on, "window.open", function(w)
+    if not w or lower(w.class) ~= "kitty-dropdown" then return end
+    if os.time() - dropdownWaiting > 20 then return end
+    dropdownWaiting = 0
+    local shown = hl.get_active_special_workspace()
+    if not (shown and shown.name == "special:dropdown") then
+        hl.dispatch(hl.dsp.workspace.toggle_special("dropdown"))
+    end
+    hl.dispatch(hl.dsp.focus({ window = w }))
+end)
+
+-- thony: F12. La prima volta apre kitty (la regola lo manda nel workspace
+-- speciale), poi mostra e nasconde il workspace speciale "dropdown"
+function M.dropdown()
+    local open = false
+    for _, w in ipairs(hl.get_windows() or {}) do
+        if lower(w.class) == "kitty-dropdown" then open = true break end
+    end
+    if not open then
+        local sock = dropdown.socket or "/tmp/kitty-dropdown"
+        hl.exec_cmd(string.format("kitty --class kitty-dropdown -o background_opacity=%.2f"
+            .. " -o dynamic_background_opacity=yes -o allow_remote_control=socket-only"
+            .. " -o listen_on=unix:%s -o confirm_os_window_close=0",
+            tonumber(dropdown.opacity) or 0.8, sock))
+        dropdownWaiting = os.time() -- thony: lo mostra window.open (sopra)
+        return
+    end
+    hl.dispatch(hl.dsp.workspace.toggle_special("dropdown"))
 end
 
 -- the settings page runs hyprctl eval 'LucidGlass.apply()' after a change

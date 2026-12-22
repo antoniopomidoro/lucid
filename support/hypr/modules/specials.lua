@@ -70,6 +70,23 @@ end
 
 local launches = {}
 
+-- thony: app lanciate dal tasto del workspace e non ancora aperte. Hyprland
+-- chiude un workspace speciale quando resta vuoto (es. lo splash di Vesktop
+-- che si chiude prima della finestra vera), così la finestra arrivava in un
+-- workspace nascosto e toccava riaprirlo. Ora, finché l'app sta partendo,
+-- ogni sua finestra nuova rimostra il workspace.
+local starting = {}
+local START_WINDOW = 20 -- secondi
+
+local function reveal(name, w)
+    local target = "special:" .. name
+    local shown = hl.get_active_special_workspace()
+    if not (shown and shown.name == target) then
+        hl.dispatch(hl.dsp.focus({ workspace = target }))
+    end
+    hl.dispatch(hl.dsp.focus({ window = w }))
+end
+
 hl.on("window.open", function(w)
     if not w then return end
     local now = os.time()
@@ -79,6 +96,16 @@ hl.on("window.open", function(w)
         elseif owns(l.app, w) and not (w.workspace and w.workspace.name == "special:" .. name) then
             hl.dispatch(hl.dsp.window.move({ window = w, workspace = "special:" .. name, follow = false }))
         end
+    end
+    for name, list in pairs(starting) do
+        local alive = {}
+        for _, l in ipairs(list) do
+            if now - l.at <= START_WINDOW then
+                alive[#alive + 1] = l
+                if owns(l.app, w) then pcall(reveal, name, w) end
+            end
+        end
+        starting[name] = (#alive > 0) and alive or nil
     end
 end)
 
@@ -163,6 +190,8 @@ function M.toggle(name)
             end
             if not running and type(app.cmd) == "string" and app.cmd ~= "" then
                 if roams(app) then launches[name] = { app = app, at = os.time() } end
+                starting[name] = starting[name] or {}
+                table.insert(starting[name], { app = app, at = os.time() })
                 hl.dispatch(hl.dsp.exec_cmd(app.cmd, { workspace = target }))
             end
         end

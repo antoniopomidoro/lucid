@@ -19,6 +19,73 @@ PanelWindow {
     PointerPoke {
     }
 
+    // thony: un dock per schermo (Displays → Every display). Il principale tiene
+    // file, icone fissate, conteggi e ipc; i gemelli (leadDock impostato, da
+    // shell.qml) leggono tutto da lui e non scrivono niente su disco
+    property var leadDock: null
+    readonly property bool twin: dockWindow.leadDock !== null
+    // solo sul principale: i gemelli, da shell.qml
+    property var peers: []
+    readonly property var launchCounts: dockWindow.leadDock ? dockWindow.leadDock.launchCounts : (usageAdapter.counts || {})
+
+    signal pinsEdited(var pins, var from)
+
+    // il dock dello schermo dove si sta lavorando
+    function frontDock() {
+        const f = Monitors.focusedScreen;
+        if (f && Prefs.dockOn) {
+            for (let i = 0; i < dockWindow.peers.length; i++) {
+                const p = dockWindow.peers[i];
+                if (p && p.screen && p.screen.name === f.name)
+                    return p;
+
+            }
+        }
+        return dockWindow;
+    }
+
+    function closeLaunchers() {
+        let any = dockWindow.menuOpen;
+        dockWindow.menuOpen = false;
+        for (let i = 0; i < dockWindow.peers.length; i++) {
+            const p = dockWindow.peers[i];
+            if (p && p.menuOpen) {
+                p.menuOpen = false;
+                any = true;
+            }
+        }
+        return any;
+    }
+
+    function showPins(pins) {
+        appListModel.clear();
+        for (const a of pins) {
+            appListModel.append({
+                "appKey": a.appKey,
+                "iconName": a.iconName,
+                "command": a.command,
+                "appId": a.appId,
+                "displayName": dockWindow.builtinName(a.appKey) || a.name || a.appId || a.appKey,
+                "justAdded": false
+            });
+        }
+        dockWindow.syncRunningApps();
+    }
+
+    function storePins(pins) {
+        pinnedAdapter.pinnedApps = pins;
+    }
+
+    Connections {
+        function onPinsEdited(pins, from) {
+            if (from !== dockWindow)
+                dockWindow.showPins(pins);
+
+        }
+
+        target: dockWindow.leadDock || dockWindow
+    }
+
     property bool morphing: false
     property bool closingFromHidden: false
     readonly property bool dockBusy: dockWindow.menuInDock || dockWindow.dragging || (dockWindow.morphing && !dockWindow.launcherFromHidden && !dockWindow.closingFromHidden)
@@ -320,6 +387,13 @@ PanelWindow {
     // the one way in from outside the dock — the launcher's modes are its
     // own search prefixes, so callers pass the prefix they want
     function openLauncher(query) {
+        // thony: con un dock per schermo, su quello dove si sta lavorando
+        const front = dockWindow.frontDock();
+        if (front !== dockWindow) {
+            dockWindow.menuOpen = false;
+            front.openLauncher(query);
+            return ;
+        }
         dockWindow.setSearchText(query);
         dockWindow.aimLauncher();
         dockWindow.menuOpen = true;
@@ -605,7 +679,16 @@ PanelWindow {
     }
 
     property string fallbackWallpaper: Qt.resolvedUrl("../assets/fallback.jpg").toString().replace("file://", "")
-    property var scannedApps: []
+    property var scannedApps: dockWindow.leadDock ? dockWindow.leadDock.scannedApps : []
+
+    onScannedAppsChanged: {
+        if (!dockWindow.twin)
+            return ;
+
+        dockWindow.rebuildResults();
+        dockWindow.syncRunningApps();
+    }
+
     // thony: il glass del dock, staccabile da quello generale in Impostazioni → Glass
     readonly property real dockGlassAmount: Prefs.dockGlass < 0 ? Theme.blurAmount : Prefs.dockGlass
     readonly property color dockBg: Prefs.dockGlass < 0 ? Theme.bg : Theme.alpha(Theme.bg, 1 - Prefs.dockGlass * 0.85)
@@ -1206,7 +1289,7 @@ PanelWindow {
     }
 
     function appRows(q) {
-        var counts = usageAdapter.counts || {};
+        var counts = dockWindow.launchCounts || {};
         var scored = [];
         for (var i = 0; i < dockWindow.scannedApps.length; i++) {
             var app = dockWindow.scannedApps[i];
@@ -1969,6 +2052,11 @@ PanelWindow {
     }
 
     function recordLaunch(name) {
+        if (dockWindow.twin) {
+            dockWindow.leadDock.recordLaunch(name);
+            dockWindow.rebuildResults();
+            return ;
+        }
         var counts = usageAdapter.counts || {};
         var key = name.toLowerCase();
         counts[key] = (counts[key] || 0) + 1;
@@ -2144,7 +2232,9 @@ PanelWindow {
                 "name": item.displayName
             });
         }
-        pinnedAdapter.pinnedApps = arr;
+        const lead = dockWindow.leadDock || dockWindow;
+        lead.storePins(arr);
+        lead.pinsEdited(arr, dockWindow);
     }
 
     function removePinnedAt(index) {
@@ -2442,11 +2532,11 @@ PanelWindow {
     Component.onCompleted: {
         dockWindow.loadAppsFromDisk();
         dockWindow.appliedWallpaper = dockWindow.currentWallpaperPath();
-        if (dockWindow.appliedWallpaper === "")
+        if (dockWindow.appliedWallpaper === "" && !dockWindow.twin)
             dockWindow.applyWallpaper(dockWindow.fallbackWallpaper);
 
-        appScanner.running = true;
-        if (Prefs.loaded)
+        appScanner.running = !dockWindow.twin;
+        if (Prefs.loaded && !dockWindow.twin)
             wallpaperScanner.scan(false);
 
         dockWindow.seam = dockWindow.splitWanted ? 1 : 0;
@@ -2454,21 +2544,32 @@ PanelWindow {
 
     Connections {
         function onThemeChangeRequested(id) {
+            if (dockWindow.twin)
+                return ;
+
             dockWindow.switchTheme(id);
         }
 
         function onWallpapersChanged() {
+            if (dockWindow.twin)
+                return ;
+
             wallpaperScanner.scan();
         }
 
         function onWallpaperDirChanged() {
+            if (dockWindow.twin)
+                return ;
+
             wallpaperScanner.scan(false);
         }
 
         // the videos are only listed while live wallpapers are on, and the Live
         // tab goes with them
         function onLiveWallpapersChanged() {
-            wallpaperScanner.scan(false);
+            if (!dockWindow.twin)
+                wallpaperScanner.scan(false);
+
             if (!Prefs.liveWallpapers && dockWindow.mode === "live")
                 dockWindow.setSearchText(">wallpaper", true);
 
@@ -2476,7 +2577,7 @@ PanelWindow {
 
         // the strip's cards and thumbnails are ready before it first opens
         function onLoadedChanged() {
-            if (Prefs.loaded)
+            if (Prefs.loaded && !dockWindow.twin)
                 wallpaperScanner.scan(false);
 
         }
@@ -2486,6 +2587,9 @@ PanelWindow {
         }
 
         function onPinnedResetRequested() {
+            if (dockWindow.twin)
+                return ;
+
             appListModel.clear();
             var defaults = pinnedAdapter.pinnedApps;
             for (var i = 0; i < defaults.length; i++) {
@@ -2508,13 +2612,12 @@ PanelWindow {
 
     IpcHandler {
         target: "launcher"
+        enabled: !dockWindow.twin
 
         function toggle(): void {
-            if (!dockWindow.menuOpen)
-                dockWindow.setSearchText("");
+            if (!dockWindow.closeLaunchers())
+                dockWindow.openLauncher("");
 
-            dockWindow.aimLauncher();
-            dockWindow.menuOpen = !dockWindow.menuOpen;
         }
 
         function open(): void {
@@ -2522,7 +2625,7 @@ PanelWindow {
         }
 
         function close(): void {
-            dockWindow.menuOpen = false;
+            dockWindow.closeLaunchers();
         }
 
         // the hidden-applications list, by desktop file id, for scripting the
@@ -2571,8 +2674,9 @@ PanelWindow {
 
         // a second call closes it, so one key both opens and dismisses it
         function clipboard(): void {
-            if (dockWindow.menuOpen && dockWindow.mode === "clipboard")
-                dockWindow.menuOpen = false;
+            const front = dockWindow.frontDock();
+            if (front.menuOpen && front.mode === "clipboard")
+                front.menuOpen = false;
             else
                 dockWindow.openLauncher(">clip");
         }
@@ -2583,9 +2687,7 @@ PanelWindow {
         }
 
         function command(): void {
-            dockWindow.setSearchText(">");
-            dockWindow.aimLauncher();
-            dockWindow.menuOpen = true;
+            dockWindow.openLauncher(">");
         }
 
         function shuffle(): void {
@@ -2593,9 +2695,7 @@ PanelWindow {
         }
 
         function search(q: string): void {
-            dockWindow.setSearchText(q);
-            dockWindow.aimLauncher();
-            dockWindow.menuOpen = true;
+            dockWindow.openLauncher(q);
         }
 
     }
@@ -2819,7 +2919,11 @@ PanelWindow {
 
         path: Qt.resolvedUrl("./usage.json")
         blockLoading: true
-        onAdapterUpdated: writeAdapter()
+        onAdapterUpdated: {
+            if (!dockWindow.twin)
+                writeAdapter();
+
+        }
 
         adapter: JsonAdapter {
             id: usageAdapter
@@ -2834,7 +2938,11 @@ PanelWindow {
 
         path: Qt.resolvedUrl("./wallpaper.json")
         blockLoading: true
-        onAdapterUpdated: writeAdapter()
+        onAdapterUpdated: {
+            if (!dockWindow.twin)
+                writeAdapter();
+
+        }
 
         adapter: JsonAdapter {
             id: wallpaperState
@@ -2851,7 +2959,11 @@ PanelWindow {
         blockLoading: true
         watchChanges: true
         onFileChanged: reload()
-        onAdapterUpdated: writeAdapter()
+        onAdapterUpdated: {
+            if (!dockWindow.twin)
+                writeAdapter();
+
+        }
 
         adapter: JsonAdapter {
             id: pinnedAdapter
@@ -2949,7 +3061,7 @@ PanelWindow {
 
     Timer {
         interval: 20000
-        running: true
+        running: !dockWindow.twin
         repeat: true
         onTriggered: appScanner.running = true
     }
@@ -3059,7 +3171,7 @@ PanelWindow {
 
         function scan(applyFallback) {
             wallpaperScanner.lastAsk = Date.now();
-            wallpaperScanner.applyFallbackIfEmpty = applyFallback !== false;
+            wallpaperScanner.applyFallbackIfEmpty = applyFallback !== false && !dockWindow.twin;
             if (wallpaperScanner.running) {
                 wallpaperScanner.again = true;
                 return ;
@@ -3200,7 +3312,7 @@ PanelWindow {
 
     Timer {
         interval: 30000
-        running: true
+        running: !dockWindow.twin
         repeat: true
         onTriggered: {
             if (dockWindow.pickerMode)
@@ -3805,6 +3917,8 @@ PanelWindow {
     }
 
     Connections {
+        enabled: !dockWindow.twin
+
         function onLauncherRequested() {
             dockWindow.openLauncher("");
         }

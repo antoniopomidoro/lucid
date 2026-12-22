@@ -977,6 +977,14 @@ Singleton {
         "desc": "Il fiore di Bloom: gira mentre Claude lavora, diventa rosso quando serve un permesso; limiti, sessioni e token degli ultimi 7 giorni"
     },
     {
+        "id": "resources",
+        "icon": "memory",
+        "key": "showResources",
+        "home": "right",
+        "name": "Risorse",
+        "desc": "CPU, GPU e RAM in percentuale, sempre visibili; la RTX si legge solo quando è già accesa"
+    },
+    {
         "id": "airpods",
         "icon": "headphones",
         "key": "showAirpods",
@@ -1245,6 +1253,10 @@ Singleton {
     property alias privacyStyle: s.privacyStyle
     property alias showClaude: s.showClaude // thony
     property alias showAirpods: s.showAirpods // thony
+    property alias showResources: s.showResources // thony
+    property alias qatGlass: s.qatGlass // thony: glass del terminale rapido, -1 = segue kitty
+    property alias qatBlur: s.qatBlur // thony: sfocatura dietro il terminale rapido
+    property alias qatHeight: s.qatHeight // thony: altezza del terminale rapido, in % dello schermo
     property alias showPower: s.showPower
     property alias powerModuleActions: s.powerModuleActions
     property alias powerModuleConfirm: s.powerModuleConfirm
@@ -1822,6 +1834,10 @@ Singleton {
         "privacyStyle": "marks",
         "showClaude": true,
         "showAirpods": true,
+        "showResources": true,
+        "qatGlass": -1,
+        "qatBlur": true,
+        "qatHeight": 45,
         "showPower": false,
         "powerModuleActions": "lock,suspend,hibernate,logout,reboot,shutdown",
         "powerModuleConfirm": true,
@@ -2640,6 +2656,10 @@ Singleton {
             property string privacyStyle: "marks"
             property bool showClaude: true // thony
             property bool showAirpods: true // thony
+            property bool showResources: true // thony
+            property real qatGlass: -1 // thony
+            property bool qatBlur: true // thony
+            property int qatHeight: 45 // thony
             property bool showPower: false
             property string powerModuleActions: "lock,suspend,hibernate,logout,reboot,shutdown"
             property bool powerModuleConfirm: true

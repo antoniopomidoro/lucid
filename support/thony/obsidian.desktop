@@ -1,0 +1,11 @@
+[Desktop Entry]
+# thony: copia di quello di sistema, apre Obsidian al 110% (vedi ~/.local/bin/obsidian-zoom)
+Name=Obsidian
+Comment=Obsidian
+Exec=/home/thony/.local/bin/obsidian-zoom %U
+Terminal=false
+Type=Application
+Icon=obsidian
+StartupWMClass=obsidian
+MimeType=x-scheme-handler/obsidian;
+Categories=Office;

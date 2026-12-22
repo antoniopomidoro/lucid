@@ -1,0 +1,11 @@
+#!/bin/bash
+# thony: btop con la RTX solo col caricatore (come la pill Risorse).
+# A batteria usa ~/.config/btop/btop.conf (solo Intel: NVML non si carica e la RTX dorme);
+# col caricatore ~/.config/btop/btop-rtx.conf (anche la NVIDIA).
+# Si decide all'avvio: se attacchi il caricatore con btop aperto, riaprilo.
+for s in /sys/class/power_supply/*; do
+  if [ "$(cat "$s/type" 2>/dev/null)" = "Mains" ] && [ "$(cat "$s/online" 2>/dev/null)" = "1" ]; then
+    exec /usr/bin/btop --config "$HOME/.config/btop/btop-rtx.conf" "$@"
+  fi
+done
+exec /usr/bin/btop "$@"

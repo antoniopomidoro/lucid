@@ -10,7 +10,8 @@ Item {
     id: surface
 
     // sddm loads this once per screen. only one of them asks for a password
-    readonly property bool primary: (typeof primaryScreen === "undefined") ? true : primaryScreen
+    // thony: campo password su ogni schermo, non solo sul principale
+    readonly property bool primary: true
     // the arrival driver, linear in time so each block can ease its own slice
     property real t: 0
     // 1 while the greeter is here, 0 once the password has been taken
@@ -145,7 +146,7 @@ Item {
     }
 
     Component.onCompleted: {
-        Lock.driver = surface.primary;
+        Lock.driver = (typeof primaryScreen === "undefined") ? true : primaryScreen;
         surface.syncUsers();
         surface.syncSessions();
         // sddm remembers who logged in last, and into what

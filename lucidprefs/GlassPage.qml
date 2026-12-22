@@ -324,6 +324,80 @@ Column {
 
     }
 
+    // thony: il terminale a tendina di kitty (F12)
+    SettingCard {
+        title: "TERMINALE RAPIDO"
+        subtitle: "Il kitty a tendina di F12: una finestra come le altre (angoli stondati compresi), allineata sotto la barra. La trasparenza cambia anche mentre è aperto."
+
+        SettingRow {
+            title: "Altezza"
+            description: "Quanta parte dello schermo occupa: vale dalla prossima volta che lo apri."
+            stacked: true
+
+            M3Slider {
+                width: parent.width
+                from: 25
+                to: 90
+                stepSize: 5
+                suffix: "%"
+                value: Prefs.qatHeight
+                onMoved: (v) => {
+                    return Prefs.set("qatHeight", Math.round(v));
+                }
+            }
+
+        }
+
+        SettingRow {
+            title: "Glass del terminale rapido"
+            description: Prefs.qatGlass < 0 ? "Segue kitty: " + page.pct(1 - Glass.kittyOpacity) + "." : "Staccato da kitty: " + page.pct(Prefs.qatGlass) + ". A 0% è pieno."
+            stacked: true
+
+            Row {
+                spacing: Theme.dp(16)
+                width: parent.width
+
+                M3Slider {
+                    width: parent.width - qatFollow.width - Theme.dp(16)
+                    from: 0
+                    to: 100
+                    stepSize: 5
+                    suffix: "%"
+                    value: Math.round((Prefs.qatGlass < 0 ? 1 - Glass.kittyOpacity : Prefs.qatGlass) * 100)
+                    onMoved: (v) => {
+                        return Prefs.set("qatGlass", Math.round(v) / 100);
+                    }
+                }
+
+                M3Button {
+                    id: qatFollow
+
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: Prefs.qatGlass < 0 ? "Segue kitty" : "Segui kitty"
+                    variant: Prefs.qatGlass < 0 ? "tonal" : "filled"
+                    onClicked: Prefs.set("qatGlass", -1)
+                }
+
+            }
+
+        }
+
+        SettingRow {
+            title: "Sfocatura del terminale rapido"
+            description: Prefs.qatBlur ? "Dietro si vede sfocato." : "Dietro si vede nitido: resta solo la trasparenza."
+            showDivider: false
+
+            M3Switch {
+                checked: Prefs.qatBlur
+                onToggled: (v) => {
+                    return Prefs.qatBlur = v;
+                }
+            }
+
+        }
+
+    }
+
     SettingCard {
         title: I18n.tr("APPS")
         subtitle: I18n.tr("kitty is set through its own config. The rest become Hyprland window rules, which fade the whole window, text included, so they sit far shallower.")

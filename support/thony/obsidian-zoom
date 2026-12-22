@@ -1,0 +1,21 @@
+#!/bin/bash
+# thony: apre Obsidian sempre al 110% di zoom.
+# Obsidian salva lo zoom (livello Electron: fattore = 1.2^livello) nel file
+# della finestra di ogni vault e lo ricarica all'avvio: qui lo si rimette
+# a 0.5228 (= 110%) prima di aprirlo, così Ctrl+/- vale solo per la sessione.
+ZOOM=0.5227586988632231
+for f in "$HOME/.config/obsidian/"*.json; do
+  case "$(basename "$f")" in obsidian.json) continue ;; esac
+  python3 - "$f" "$ZOOM" <<'PY' || true
+import json, sys
+p, z = sys.argv[1], float(sys.argv[2])
+try:
+    d = json.load(open(p))
+except Exception:
+    sys.exit(0)
+if isinstance(d, dict) and ("zoom" in d or "isMaximized" in d):
+    d["zoom"] = z
+    json.dump(d, open(p, "w"))
+PY
+done
+exec /usr/bin/obsidian "$@"

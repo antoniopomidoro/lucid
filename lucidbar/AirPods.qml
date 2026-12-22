@@ -4,14 +4,11 @@ import Quickshell.Io
 import qs
 import qs.lucidui
 
-// thony: AirPods sulla barra, riscritto per Lucid dal plugin harveywuk/airpods di
-// noctalia (MIT, a sua volta da thisisgm/omarchy-pods). La pill non parla col
-// Bluetooth: legge lo stato che il demone librepods (fork harveywuk/librepods)
-// scrive in ~/.local/state/librepods/status.json e lo comanda con librepods-ctl.
+// thony: AirPods sulla barra, dal plugin harveywuk/airpods di noctalia (MIT).
+// Legge lo stato di librepods (~/.local/state/librepods/status.json) e lo comanda con librepods-ctl.
 BarPill {
     id: root
 
-    // modalità d'ascolto, come le numera librepods
     readonly property int modeOff: 0
     readonly property int modeAnc: 1
     readonly property int modeTransparency: 2
@@ -19,7 +16,6 @@ BarPill {
 
     readonly property string statusPath: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/librepods/status.json"
 
-    // ---- stato letto dal demone ----
     property bool daemonUp: false
     property string lastError: ""
     property var st: ({})
@@ -39,7 +35,6 @@ BarPill {
     readonly property var caseBat: root.pod(root.st["case"])
     readonly property var headset: root.pod(root.st.headset)
 
-    // ---- valori "ottimisti": un clic si vede subito, il demone poi conferma ----
     property var pending: ({})
     readonly property int noiseMode: root.pick("noise_mode", -1)
     readonly property int adaptiveLevel: root.pick("adaptive_noise_level", 0)
@@ -48,7 +43,6 @@ BarPill {
     readonly property int earBehaviour: root.pick("ear_detection_behavior", 0)
     property string actionError: ""
 
-    // il valore in attesa di conferma, se c'è, altrimenti quello del demone
     function pick(key, fallback) {
         if (root.pending[key] !== undefined)
             return root.pending[key];
@@ -56,8 +50,6 @@ BarPill {
         return v === undefined || v === null ? fallback : v;
     }
 
-    // available:false vuol dire che il demone non sente più quel lato: anche
-    // carica e in_ear sono vecchi, quindi si buttano
     function pod(raw) {
         if (!raw || raw.available !== true)
             return { "level": -1, "charging": false, "inEar": false };
@@ -68,7 +60,6 @@ BarPill {
         return l < 0 ? "--" : Math.round(l) + "%";
     }
 
-    // in barra va il lato più scarico (o la custodia, se dei due non si sa niente)
     readonly property var primary: {
         if (root.isHeadset)
             return root.headset;
@@ -112,9 +103,6 @@ BarPill {
         return b === 0 ? "ear:one" : (b === 1 ? "ear:both" : (b === 2 ? "ear:off" : ""));
     }
 
-    // ---- comandi a librepods-ctl ----
-    // un posto solo in coda: un comando mentre un altro è in volo prende il
-    // posto di quello in attesa (è quello che produce il trascinamento dello slider)
     property var queued: null
 
     function send(verb, key, value) {
@@ -133,7 +121,6 @@ BarPill {
 
     function run(verb) {
         root.actionError = "";
-        // librepods-ctl dal PATH, o da ~/.local/bin se la shell non ce l'ha nel PATH
         ctl.command = ["sh", "-c", "c=$(command -v librepods-ctl || echo \"$HOME/.local/bin/librepods-ctl\"); exec \"$c\" \"$1\"", "sh", verb];
         ctl.running = true;
     }
@@ -162,7 +149,6 @@ BarPill {
 
         onExited: (code) => {
             if (code !== 0) {
-                // rifiutato: si torna subito al valore del demone
                 root.pending = ({});
                 const msg = ctlErr.text.trim();
                 root.actionError = msg !== "" ? msg.slice(0, 140) : "librepods ha rifiutato il comando";
@@ -177,7 +163,6 @@ BarPill {
         }
     }
 
-    // dopo qualche secondo senza conferma si smette di fidarsi del clic
     Timer {
         id: settle
 
@@ -192,7 +177,6 @@ BarPill {
         onTriggered: root.actionError = ""
     }
 
-    // ---- lettura dello stato ----
     function applyRaw(raw) {
         if (raw === root.lastRaw)
             return;
@@ -215,7 +199,6 @@ BarPill {
         }
         root.lastError = "";
         root.st = parsed;
-        // i valori confermati dal demone non sono più in attesa
         const p = Object.assign({}, root.pending);
         let changed = false;
         for (const k in p) {
@@ -244,7 +227,6 @@ BarPill {
         printErrors: false
         onFileChanged: reload()
         onLoaded: root.applyRaw(text())
-        // il demone cancella il file quando si ferma
         onLoadFailed: {
             root.daemonUp = false;
             root.lastRaw = "";
@@ -253,7 +235,6 @@ BarPill {
         }
     }
 
-    // senza AirPods connesse la pill esce dalla barra
     shown: Prefs.showAirpods && root.connected
     onShownChanged: {
         if (!root.shown)
@@ -278,12 +259,12 @@ BarPill {
                 color: Theme.text
             }
 
-            Text {
+            LText {
+                role: "labelLarge"
                 anchors.verticalCenter: parent.verticalCenter
                 text: root.levelText(root.primary.level)
                 color: root.primaryColour
-                font.family: Theme.fontFamily
-                font.pixelSize: Theme.barFs(12)
+                size: Theme.barType("labelLarge")
             }
 
             Icon {
@@ -306,33 +287,29 @@ BarPill {
             anchors.margins: Theme.dp(16)
             spacing: Theme.dp(14)
 
-            // ---- intestazione ----
             Column {
                 width: parent.width
                 spacing: Theme.dp(2)
 
-                Text {
+                LText {
+                    role: "labelLarge"
                     width: parent.width
                     text: root.st.device_name || "AirPods"
                     color: Theme.accent
-                    font.family: Theme.fontFamily
-                    font.pixelSize: Theme.fontLabelLg
-                    font.weight: Font.DemiBold
+                    weight: 600
                     elide: Text.ElideRight
                 }
 
-                Text {
+                LText {
+                    role: "bodyMedium"
                     width: parent.width
                     visible: text !== ""
                     text: root.lastError !== "" ? root.lastError : (root.st.model_name || "")
                     color: root.lastError !== "" ? Theme.error : Theme.subtext
-                    font.family: Theme.fontFamily
-                    font.pixelSize: Theme.fontBodyMd
                     wrapMode: Text.WordWrap
                 }
             }
 
-            // ---- batterie ----
             Row {
                 id: batteries
 
@@ -364,24 +341,22 @@ BarPill {
                             anchors.centerIn: parent
                             spacing: Theme.dp(2)
 
-                            Text {
+                            LText {
+                                role: "labelMedium"
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 text: tile.modelData.name
                                 color: Theme.subtext
-                                font.family: Theme.fontFamily
-                                font.pixelSize: Theme.fontLabelMd
                             }
 
                             Row {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 spacing: Theme.dp(2)
 
-                                Text {
+                                LText {
+                                    role: "titleMedium"
                                     text: root.levelText(tile.modelData.pod.level)
                                     color: tile.modelData.pod.level >= 0 && tile.modelData.pod.level <= 20 && !tile.modelData.pod.charging ? Theme.error : Theme.text
-                                    font.family: Theme.fontFamily
-                                    font.pixelSize: Theme.fontTitleMd
-                                    font.weight: Font.Medium
+                                    weight: 500
                                 }
 
                                 Icon {
@@ -393,35 +368,31 @@ BarPill {
                                 }
                             }
 
-                            Text {
+                            LText {
+                                role: "labelSmall"
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 visible: text !== ""
                                 text: tile.modelData.meta
                                 color: Theme.subtextDim
-                                font.family: Theme.fontFamily
-                                font.pixelSize: Theme.fontLabelSm
                             }
                         }
                     }
                 }
             }
 
-            // ---- modalità d'ascolto ----
             Column {
                 visible: root.modes.length > 0
                 width: parent.width
                 spacing: Theme.dp(8)
 
-                Text {
+                LText {
+                    role: "labelMedium"
                     text: "MODALITÀ"
                     color: Theme.subtextDim
-                    font.family: Theme.fontFamily
-                    font.pixelSize: Theme.fontLabelMd
-                    font.weight: Font.DemiBold
+                    weight: 600
                     font.letterSpacing: 1
                 }
 
-                // due righe da due blocchi: in fila non ci stavano
                 Grid {
                     id: modeGrid
 
@@ -468,13 +439,12 @@ BarPill {
                                     color: modeTile.on ? Theme.fgAccent : Theme.text
                                 }
 
-                                Text {
+                                LText {
+                                    role: "bodyMedium"
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: modeTile.modelData.label
                                     color: modeTile.on ? Theme.fgAccent : Theme.text
-                                    font.family: Theme.fontFamily
-                                    font.pixelSize: Theme.fontBodyMd
-                                    font.weight: modeTile.on ? Font.DemiBold : Font.Normal
+                                    weight: modeTile.on ? 600 : 400
                                 }
                             }
 
@@ -490,7 +460,6 @@ BarPill {
                     }
                 }
 
-                // il livello della modalità adattiva
                 Slider {
                     visible: root.supportsAdaptive && root.noiseMode === root.modeAdaptive
                     width: parent.width
@@ -508,11 +477,10 @@ BarPill {
                 }
             }
 
-            // ---- interruttori ----
             Repeater {
                 model: [
-                    { "id": "ca", "label": "Conversation Awareness", "hint": "Abbassa il volume quando parli", "on": root.conversational, "show": root.supportsCA },
-                    { "id": "onebud", "label": "ANC con un solo auricolare", "hint": "Cancellazione del rumore anche con un auricolare fuori", "on": root.oneBud, "show": root.supportsOneBud }
+                    { "id": "ca", "label": "Conversation Awareness", "on": root.conversational, "show": root.supportsCA },
+                    { "id": "onebud", "label": "ANC con un solo auricolare", "on": root.oneBud, "show": root.supportsOneBud }
                 ].filter((t) => {
                     return t.show;
                 })
@@ -534,22 +502,12 @@ BarPill {
                         anchors.verticalCenter: parent.verticalCenter
                         spacing: Theme.dp(1)
 
-                        Text {
+                        LText {
+                            role: "bodyMedium"
                             width: parent.width
                             text: toggleRow.modelData.label
                             color: Theme.text
-                            font.family: Theme.fontFamily
-                            font.pixelSize: Theme.fontBodyMd
                             elide: Text.ElideRight
-                        }
-
-                        Text {
-                            width: parent.width
-                            text: toggleRow.modelData.hint
-                            color: Theme.subtextDim
-                            font.family: Theme.fontFamily
-                            font.pixelSize: Theme.fontLabelMd
-                            wrapMode: Text.WordWrap
                         }
                     }
 
@@ -569,17 +527,15 @@ BarPill {
                 }
             }
 
-            // ---- rilevamento in-ear: quando mettere in pausa ----
             Column {
                 width: parent.width
                 spacing: Theme.dp(8)
 
-                Text {
+                LText {
+                    role: "labelMedium"
                     text: "PAUSA AUTOMATICA"
                     color: Theme.subtextDim
-                    font.family: Theme.fontFamily
-                    font.pixelSize: Theme.fontLabelMd
-                    font.weight: Font.DemiBold
+                    weight: 600
                     font.letterSpacing: 1
                 }
 
@@ -594,13 +550,12 @@ BarPill {
                 }
             }
 
-            Text {
+            LText {
+                role: "labelLarge"
                 visible: root.actionError !== ""
                 width: parent.width
                 text: root.actionError
                 color: Theme.error
-                font.family: Theme.fontFamily
-                font.pixelSize: Theme.fontLabelLg
                 wrapMode: Text.WordWrap
             }
         }

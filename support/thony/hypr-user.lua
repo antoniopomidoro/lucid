@@ -38,3 +38,18 @@ hl.window_rule({
 hl.on("hyprland.start", function()
     hl.exec_cmd(os.getenv("HOME") .. "/.local/bin/hz-eco.sh")
 end)
+
+-- thony: terminale a tendina di kitty su F12 (logica in modules/glass.lua).
+-- Il primo F12 lo avvia, poi lo mostra e lo nasconde. F12 era la calcolatrice di
+-- Lucid, che però è disattivata nelle scorciatoie.
+hl.bind("F12", function() if LucidGlass then LucidGlass.dropdown() end end, { description = "Terminale a tendina" })
+-- la sfocatura e la trasparenza si scelgono in Lucid → Impostazioni → Glass
+
+-- thony: sfondo anche sui monitor collegati dopo (altrimenti restano neri).
+-- lo script e' ~/.local/bin/sfondo-monitor
+local sfondo = os.getenv("HOME") .. "/.local/bin/sfondo-monitor"
+hl.on("monitor.added", function(m)
+    if m and m.name and m.name:match("^[%w-]+$") then hl.exec_cmd(sfondo .. " " .. m.name) end
+end)
+hl.on("hyprland.start", function() hl.exec_cmd(sfondo) end)
+hl.on("config.reloaded", function() hl.exec_cmd(sfondo) end)

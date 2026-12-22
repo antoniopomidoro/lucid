@@ -52,6 +52,21 @@ if ! cmp -s "$HYPR/hypr-user.lua" support/thony/hypr-user.lua; then
     cp "$HYPR/hypr-user.lua" support/thony/hypr-user.lua; echo "    hypr: hypr-user.lua"; changed=1
 fi
 
+# kitty, fish e Matugen: solo come copia di sicurezza nel fork (non vengono reinstallati)
+for f in kitty/kitty.conf kitty/thony.conf kitty/quick-access-terminal.conf \
+         fish/config.fish fish/conf.d/thony.fish matugen/config.toml matugen/templates/fish-colors.fish \
+         starship.toml fastfetch/config.jsonc; do
+    src="$HOME/.config/$f"; dst="support/thony/$f"
+    if [ -f "$src" ] && ! cmp -s "$src" "$dst"; then
+        mkdir -p "$(dirname "$dst")"; cp "$src" "$dst"; echo "    copia: $f"; changed=1
+    fi
+done
+
+# hz-eco.sh (60 Hz a batteria) vive in ~/.local/bin: copia di sicurezza nel fork
+if [ -f "$HOME/.local/bin/hz-eco.sh" ] && ! cmp -s "$HOME/.local/bin/hz-eco.sh" support/thony/hz-eco.sh; then
+    cp "$HOME/.local/bin/hz-eco.sh" support/thony/hz-eco.sh; echo "    copia: hz-eco.sh"; changed=1
+fi
+
 git add -A
 if ! git diff --cached --quiet; then
     git commit -q -m "thony: modifiche dal PC ($(date +%F))"
